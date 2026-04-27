@@ -39,18 +39,18 @@ app.post("/ask-ai", async (req, res) => {
 
     console.log("Incoming:", problem?.slice(0, 50), "Level:", hintLevel);
 
-    if (!problem || !hintLevel) {
-      return res.status(400).json({ error: "Missing input" });
+    if (!problem || typeof hintLevel !== "number") {
+      return res.status(400).json({ error: "Invalid input" });
     }
 
     const prompt = `
 You are a DSA tutor.
 
 Rules:
-Level 1 → very small hint
-Level 2 → deeper hint
-Level 3 → approach only (NO code)
-Level 4 → full code + explanation
+Level 1 → very small hint  
+Level 2 → deeper hint  
+Level 3 → approach only (NO code)  
+Level 4 → full code + explanation  
 
 Do NOT repeat hints.
 
@@ -62,7 +62,10 @@ ${problem}
 
     const result = await model.generateContent(prompt);
 
-    const text = result.response.text();
+    const text =
+      result?.response?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      result?.response?.text?.() ||
+      "No response";
 
     console.log("AI response:", text);
 
@@ -70,7 +73,6 @@ ${problem}
 
   } catch (err) {
     console.error("🔥 ERROR:", err);
-
     res.status(500).json({
       error: err.message || "Server error",
     });
