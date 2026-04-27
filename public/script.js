@@ -98,7 +98,8 @@ async function fetchHint() {
     }
 
   } catch (err) {
-    console.error("ERROR:", err);
+    console.error("FULL ERROR:", err);
+alert(err.message);
     errorBanner.innerText = "Server error. Try again.";
     errorBanner.classList.remove("hidden");
   } finally {
