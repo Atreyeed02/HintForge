@@ -1,7 +1,6 @@
-// public/script.js
 "use strict";
 
-// ── DOM refs ────────────────────────────────────────────────────────────────
+// ── DOM refs ────────────────────────────────────────────────
 const problemInput   = document.getElementById("problemInput");
 const charCount      = document.getElementById("charCount");
 const askBtn         = document.getElementById("askBtn");
@@ -21,20 +20,20 @@ const nextHintLevel  = document.getElementById("nextHintLevel");
 const hintLevelBadge = document.getElementById("hintLevelBadge");
 const hintLevelDisplay = document.getElementById("hintLevelDisplay");
 
-// ── State ────────────────────────────────────────────────────────────────────
+// ── State ───────────────────────────────────────────────────
 let currentHintLevel = 1;
 let currentProblem   = "";
 
-// ── Character counter ────────────────────────────────────────────────────────
+// ── Character counter ───────────────────────────────────────
 problemInput.addEventListener("input", () => {
   const len = problemInput.value.length;
   const max = 8000;
   charCount.textContent = `${len} / ${max}`;
-  charCount.classList.toggle("warn",   len > 6000);
+  charCount.classList.toggle("warn", len > 6000);
   charCount.classList.toggle("danger", len > 7500);
 });
 
-// ── Clear button ─────────────────────────────────────────────────────────────
+// ── Clear button ────────────────────────────────────────────
 clearBtn.addEventListener("click", () => {
   problemInput.value = "";
   charCount.textContent = "0 / 8000";
@@ -45,43 +44,45 @@ clearBtn.addEventListener("click", () => {
   problemInput.focus();
 });
 
-// ── Error close ───────────────────────────────────────────────────────────────
+// ── Error close ─────────────────────────────────────────────
 errorClose.addEventListener("click", hideError);
 
-// ── Main "Get Hint" button ────────────────────────────────────────────────────
+// ── Get Hint button ─────────────────────────────────────────
 askBtn.addEventListener("click", () => {
   currentProblem = problemInput.value.trim();
   resetHintLevel();
   fetchHint(currentProblem, 1);
 });
 
-// ── "Deeper Hint" button ──────────────────────────────────────────────────────
+// ── Next Hint button ────────────────────────────────────────
 nextHintBtn.addEventListener("click", () => {
   if (currentHintLevel < 3) {
     fetchHint(currentProblem, currentHintLevel + 1);
   }
 });
 
-// ── Enter key shortcut (Ctrl/Cmd + Enter) ─────────────────────────────────────
+// ── Ctrl/Cmd + Enter shortcut ───────────────────────────────
 problemInput.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
     askBtn.click();
   }
 });
 
-// ── Core fetch function ───────────────────────────────────────────────────────
+// ── Core API call ───────────────────────────────────────────
 async function fetchHint(problem, hintLevel) {
-  // Client-side validation
+  // Validation
   if (!problem) {
-    showError("Please paste a LeetCode problem before clicking Get Hint.");
+    showError("Please paste a problem first.");
     return;
   }
+
   if (problem.length < 20) {
-    showError("Problem description is too short. Please paste the full problem text.");
+    showError("Problem is too short.");
     return;
   }
+
   if (problem.length > 8000) {
-    showError("Problem text is too long (max 8000 characters).");
+    showError("Problem too long (max 8000 chars).");
     return;
   }
 
@@ -91,30 +92,32 @@ async function fetchHint(problem, hintLevel) {
   setLoading(true);
 
   try {
-    const response = await fetch("https://leetcode-ai-helper.onrender.com/ask-ai", {
+    const response = await fetch("/ask-ai", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify({ problem, hintLevel }),
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.error || `Server error (${response.status})`);
+      throw new Error(data.error || "Server error");
     }
 
-    // Validate response shape
     if (!data.hint || !data.approach || !data.complexity) {
-      throw new Error("Incomplete response from server. Please try again.");
+      throw new Error("Invalid response from server");
     }
 
     currentHintLevel = hintLevel;
     renderResults(data);
+
   } catch (err) {
     if (err.name === "TypeError") {
-      showError("Could not reach the server. Make sure it is running on port 3000.");
+      showError("Cannot connect to server. Is backend running?");
     } else {
-      showError(err.message || "An unexpected error occurred.");
+      showError(err.message);
     }
   } finally {
     hideLoader();
@@ -122,21 +125,23 @@ async function fetchHint(problem, hintLevel) {
   }
 }
 
-// ── Render results ────────────────────────────────────────────────────────────
+// ── Render results ──────────────────────────────────────────
 function renderResults(data) {
   hintText.textContent       = data.hint;
   approachText.textContent   = data.approach;
   complexityText.textContent = data.complexity;
 
-  // Level label
-  const levelLabels = { 1: "Level 1 — Gentle nudge", 2: "Level 2 — More guidance", 3: "Level 3 — Clear direction" };
+  const levelLabels = {
+    1: "Level 1 — Small hint",
+    2: "Level 2 — More guidance",
+    3: "Level 3 — Clear direction"
+  };
+
   resultLevel.textContent = levelLabels[data.hintLevel] || "";
 
-  // Update header badge
   hintLevelDisplay.textContent = data.hintLevel;
   hintLevelBadge.classList.add("active");
 
-  // Next Hint button
   if (data.hintLevel < 3) {
     const nextLevel = data.hintLevel + 1;
     nextHintLevel.textContent = `→ Level ${nextLevel}`;
@@ -148,30 +153,38 @@ function renderResults(data) {
   showResults();
 }
 
-// ── UI helpers ────────────────────────────────────────────────────────────────
-function showLoader()  { loader.classList.add("visible"); }
-function hideLoader()  { loader.classList.remove("visible"); }
+// ── UI helpers ──────────────────────────────────────────────
+function showLoader() {
+  loader.classList.add("visible");
+}
+
+function hideLoader() {
+  loader.classList.remove("visible");
+}
 
 function showError(msg) {
   errorText.textContent = msg;
   errorBanner.classList.add("visible");
 }
+
 function hideError() {
   errorBanner.classList.remove("visible");
   errorText.textContent = "";
 }
 
 function showResults() {
-  // Force reflow to re-trigger animations
   results.classList.remove("visible");
   void results.offsetWidth;
   results.classList.add("visible");
 }
-function hideResults() { results.classList.remove("visible"); }
+
+function hideResults() {
+  results.classList.remove("visible");
+}
 
 function setLoading(on) {
-  askBtn.disabled    = on;
-  clearBtn.disabled  = on;
+  askBtn.disabled = on;
+  clearBtn.disabled = on;
   nextHintBtn.disabled = on;
 }
 
