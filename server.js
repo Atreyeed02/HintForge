@@ -1,156 +1,86 @@
 import express from "express";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
 import dotenv from "dotenv";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.set("trust proxy", 1);
 app.use(cors());
 app.use(express.json());
 
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 30,
-});
-app.use(limiter);
+// Fix for Render / proxy environments
+app.set("trust proxy", 1);
 
+// Gemini setup
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const model = genAI.getGenerativeModel({
-  model: "gemini-1.5-flash",
+  model: "gemini-1.5-flash-latest",
 });
 
-// 🔥 CLEAN INPUT
-function cleanProblem(problem) {
-  return problem
-    .replace(/Easy|Medium|Hard/g, "")
-    .replace(/Topics|Companies/g, "")
-    .replace(/premium_lock_icon/g, "")
-    .trim();
-}
-
-// 🔥 SMART PROMPT (KEY FIX)
-function buildPrompt(problem, level) {
-  if (level === 1) {
-    return `
-Give ONLY a tiny hint (1-2 lines).
-DO NOT give approach or solution.
-
-Problem:
-${problem}
-`;
-  }
-
-  if (level === 2) {
-    return `
-Give a clearer hint and direction.
-Still DO NOT give full solution.
-
-Problem:
-${problem}
-`;
-  }
-
-  if (level === 3) {
-    return `
-Give detailed approach.
-Explain logic clearly.
-NO CODE.
-
-Problem:
-${problem}
-`;
-  }
-
-  // 🔥 FINAL LEVEL
-  return `
-Give COMPLETE solution.
-
-Include:
-- Explanation
-- Code (C++ or Python)
-- Time & Space complexity
-
-Problem:
-${problem}
-`;
-}
-
+// ================= ROUTE =================
 app.post("/ask-ai", async (req, res) => {
   try {
     const { problem, hintLevel } = req.body;
 
-    if (!problem) {
-      return res.json({
-        hint: "Paste a problem first.",
-        approach: "",
-        complexity: "",
-      });
+    if (!problem || !hintLevel) {
+      return res.status(400).json({ error: "Missing problem or level" });
     }
 
-    const cleaned = cleanProblem(problem);
+    // 🔥 STRONG PROMPT (prevents same output issue)
+    const prompt = `
+You are a DSA tutor helping a student step-by-step.
 
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: buildPrompt(cleaned, hintLevel) }],
-        },
-      ],
-    });
+STRICT RULES:
+- NEVER give full answer before level 4
+- Each level MUST be different and progressively deeper
+- Be concise and clear
 
-    let text = "";
-    try {
-      text = result.response.text();
-    } catch {
-      text =
-        result.response?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    }
+LEVEL BEHAVIOR:
+Level 1 → Give a VERY SMALL hint (1 line)
+Level 2 → Give a deeper hint (directional thinking)
+Level 3 → Explain full APPROACH (NO code)
+Level 4 → Give FULL CODE + explanation
+
+Current Level: ${hintLevel}
+
+Problem:
+${problem}
+`;
+
+    const result = await model.generateContent(prompt);
+
+    let text = result?.response?.text?.();
 
     if (!text) {
-      return res.json({
-        hint: "Try thinking about frequency.",
-        approach: "Use counting or voting.",
-        complexity: "O(n)",
-      });
+      throw new Error("Empty AI response");
     }
 
-    // 🔥 LEVEL 4 = FULL ANSWER
-    if (hintLevel >= 4) {
-      return res.json({
-        hint: "🔥 Full Solution",
-        approach: text,
-        complexity: "",
-      });
-    }
+    // Clean response (optional but useful)
+    text = text.trim();
 
-    // 🔥 SIMPLE PARSING
+    console.log(`✅ Level ${hintLevel} response:\n`, text);
+
     return res.json({
-      hint: text,
-      approach: "",
-      complexity: "",
+      success: true,
+      response: text,
+      level: hintLevel,
     });
 
   } catch (err) {
-    console.error(err.message);
+    console.error("❌ Server error:", err.message);
 
-    res.json({
-      hint: "Think about repeating elements.",
-      approach: "",
-      complexity: "",
+    return res.status(500).json({
+      success: false,
+      error: "AI request failed. Try again.",
     });
   }
 });
 
-app.get("/", (req, res) => {
-  res.send("🚀 Backend running");
-});
+// ================= START SERVER =================
+const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`🚀 Server running on port ${PORT}`);
 });

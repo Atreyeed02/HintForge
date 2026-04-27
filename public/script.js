@@ -1,121 +1,110 @@
-const problemInput = document.getElementById("problemInput");
-const askBtn = document.getElementById("askBtn");
+let currentLevel = 1;
+
+const textarea = document.getElementById("problemInput");
+const nextBtn = document.getElementById("nextHintBtn");
 const clearBtn = document.getElementById("clearBtn");
-const loader = document.getElementById("loader");
-const errorBanner = document.getElementById("errorBanner");
-const results = document.getElementById("results");
 
 const hintText = document.getElementById("hintText");
 const approachText = document.getElementById("approachText");
 const complexityText = document.getElementById("complexityText");
 
-const nextHintBtn = document.getElementById("nextHintBtn");
-const stepNumber = document.getElementById("stepNumber");
+const stepText = document.getElementById("stepNumber");
+const results = document.getElementById("results");
 const progress = document.getElementById("progress");
+const loader = document.getElementById("loader");
+const errorBanner = document.getElementById("errorBanner");
 
-let currentProblem = "";
-let currentLevel = 1;
+const askBtn = document.getElementById("askBtn");
 
-const API_URL = "https://leetcode-ai-helper.onrender.com/ask-ai";
-
-// START
-askBtn.addEventListener("click", () => {
-  currentProblem = problemInput.value.trim();
-
-  if (!currentProblem) {
-    showError("Paste a problem first");
-    return;
-  }
-
+// RESET
+function resetAll() {
   currentLevel = 1;
-  progress.classList.remove("hidden");
+
+  hintText.innerText = "";
+  approachText.innerText = "";
+  complexityText.innerText = "";
+
   results.classList.add("hidden");
+  progress.classList.add("hidden");
+  errorBanner.classList.add("hidden");
 
-  getHint(currentLevel);
-});
-
-// NEXT
-nextHintBtn.addEventListener("click", () => {
-  currentLevel++;
-  getHint(currentLevel);
-});
+  nextBtn.innerText = "Next Hint →";
+  stepText.innerText = "1";
+}
 
 // CLEAR
 clearBtn.addEventListener("click", () => {
-  problemInput.value = "";
-  results.classList.add("hidden");
-  progress.classList.add("hidden");
-  currentLevel = 1;
-  nextHintBtn.innerText = "Next Hint →";
+  textarea.value = "";
+  resetAll();
 });
 
-// MAIN
-async function getHint(level) {
-  showLoader();
-  hideError();
+// START BUTTON
+askBtn.addEventListener("click", () => {
+  if (!textarea.value.trim()) {
+    alert("Enter problem first");
+    return;
+  }
 
-  stepNumber.innerText = level;
+  resetAll();
+  results.classList.remove("hidden");
+  progress.classList.remove("hidden");
+
+  getHint();
+});
+
+// MAIN FUNCTION
+nextBtn.addEventListener("click", getHint);
+
+async function getHint() {
+  const problem = textarea.value.trim();
 
   try {
-    const res = await fetch(API_URL, {
+    loader.classList.remove("hidden");
+    errorBanner.classList.add("hidden");
+    nextBtn.disabled = true;
+
+    const res = await fetch("/ask-ai", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        problem: currentProblem,
-        hintLevel: level,
-      }),
+      body: JSON.stringify({ problem, hintLevel: currentLevel }),
     });
 
     const data = await res.json();
 
-    hintText.innerText = data.hint;
-    approachText.innerText = data.approach || "";
-    complexityText.innerText = data.complexity || "";
+    if (data.error) throw new Error(data.error);
 
-    results.classList.remove("hidden");
-
-    // BUTTON LOGIC
-    if (currentLevel === 1) {
-      nextHintBtn.innerText = "Next Hint →";
-    } else if (currentLevel === 2) {
-      nextHintBtn.innerText = "Deeper Hint →";
+    // DISPLAY LOGIC
+    if (currentLevel === 1 || currentLevel === 2) {
+      hintText.innerText = data.response;
     } else if (currentLevel === 3) {
-      nextHintBtn.innerText = "Show Answer 🔥";
+      approachText.innerText = data.response;
     } else if (currentLevel === 4) {
-      nextHintBtn.innerText = "Restart 🔄";
+      complexityText.innerText = data.response;
     }
 
-    // RESET AFTER ANSWER
-    if (currentLevel > 4) {
+    currentLevel++;
+    stepText.innerText = currentLevel;
+
+    // BUTTON TEXT LOGIC
+    if (currentLevel === 2) {
+      nextBtn.innerText = "Deeper Hint →";
+    } else if (currentLevel === 3) {
+      nextBtn.innerText = "Show Approach 🧠";
+    } else if (currentLevel === 4) {
+      nextBtn.innerText = "Show Answer 🔥";
+    } else {
+      nextBtn.innerText = "Restart ↺";
       currentLevel = 1;
-      results.classList.add("hidden");
-      progress.classList.add("hidden");
-      nextHintBtn.innerText = "Next Hint →";
     }
 
   } catch (err) {
-    showError("Server error");
+    console.error(err);
+    errorBanner.innerText = "Server error. Try again.";
+    errorBanner.classList.remove("hidden");
   } finally {
-    hideLoader();
+    loader.classList.add("hidden");
+    nextBtn.disabled = false;
   }
-}
-
-// HELPERS
-function showLoader() {
-  loader.classList.remove("hidden");
-}
-
-function hideLoader() {
-  loader.classList.add("hidden");
-}
-
-function showError(msg) {
-  errorBanner.innerText = msg;
-  errorBanner.classList.remove("hidden");
-}
-
-function hideError() {
-  errorBanner.classList.add("hidden");
 }
