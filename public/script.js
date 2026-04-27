@@ -3,10 +3,11 @@ let currentLevel = 1;
 const textarea = document.getElementById("problemInput");
 const nextBtn = document.getElementById("nextHintBtn");
 const clearBtn = document.getElementById("clearBtn");
+const askBtn = document.getElementById("askBtn");
 
 const hintText = document.getElementById("hintText");
 const approachText = document.getElementById("approachText");
-const complexityText = document.getElementById("complexityText");
+const answerText = document.getElementById("answerText");
 
 const stepText = document.getElementById("stepNumber");
 const results = document.getElementById("results");
@@ -14,15 +15,13 @@ const progress = document.getElementById("progress");
 const loader = document.getElementById("loader");
 const errorBanner = document.getElementById("errorBanner");
 
-const askBtn = document.getElementById("askBtn");
-
-// RESET
+// RESET FUNCTION
 function resetAll() {
   currentLevel = 1;
 
   hintText.innerText = "";
   approachText.innerText = "";
-  complexityText.innerText = "";
+  answerText.innerText = "";
 
   results.classList.add("hidden");
   progress.classList.add("hidden");
@@ -38,7 +37,7 @@ clearBtn.addEventListener("click", () => {
   resetAll();
 });
 
-// START BUTTON
+// START
 askBtn.addEventListener("click", () => {
   if (!textarea.value.trim()) {
     alert("Enter problem first");
@@ -52,9 +51,10 @@ askBtn.addEventListener("click", () => {
   getHint();
 });
 
-// MAIN FUNCTION
+// NEXT BUTTON
 nextBtn.addEventListener("click", getHint);
 
+// MAIN FUNCTION
 async function getHint() {
   const problem = textarea.value.trim();
 
@@ -68,20 +68,23 @@ async function getHint() {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ problem, hintLevel: currentLevel }),
+      body: JSON.stringify({
+        problem,
+        hintLevel: currentLevel,
+      }),
     });
 
     const data = await res.json();
 
     if (data.error) throw new Error(data.error);
 
-    // DISPLAY LOGIC
+    // DISPLAY BASED ON LEVEL
     if (currentLevel === 1 || currentLevel === 2) {
       hintText.innerText = data.response;
     } else if (currentLevel === 3) {
       approachText.innerText = data.response;
     } else if (currentLevel === 4) {
-      complexityText.innerText = data.response;
+      answerText.innerText = data.response;
     }
 
     currentLevel++;
