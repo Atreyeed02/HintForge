@@ -6,27 +6,38 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 dotenv.config();
 
 const app = express();
-app.use(cors());
+
+// 🔥 FIXED CORS (IMPORTANT)
+app.use(cors({
+  origin: "*",
+  methods: ["GET", "POST"],
+  allowedHeaders: ["Content-Type"]
+}));
+
 app.use(express.json());
 
 // 🔥 IMPORTANT for Render
 app.set("trust proxy", true);
 
-// ✅ CHECK KEY
+// ✅ CHECK API KEY
 if (!process.env.GEMINI_API_KEY) {
   console.error("❌ GEMINI_API_KEY is missing");
 }
 
+// ✅ INIT GEMINI
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// ✅ MOST STABLE MODEL RIGHT NOW
+// ✅ STABLE MODEL
 const model = genAI.getGenerativeModel({
-  model: "gemini-1.5-flash",
+  model: "gemini-1.5-flash"
 });
 
+// ✅ MAIN ROUTE
 app.post("/ask-ai", async (req, res) => {
   try {
     const { problem, hintLevel } = req.body;
+
+    console.log("Incoming:", problem?.slice(0, 50), "Level:", hintLevel);
 
     if (!problem || !hintLevel) {
       return res.status(400).json({ error: "Missing input" });
@@ -53,7 +64,7 @@ ${problem}
 
     const text = result.response.text();
 
-    console.log("AI:", text);
+    console.log("AI response:", text);
 
     res.json({ response: text });
 
@@ -66,12 +77,13 @@ ${problem}
   }
 });
 
-// ✅ TEST ROUTE
+// ✅ TEST ROUTE (IMPORTANT)
 app.get("/", (req, res) => {
   res.send("Backend working 🚀");
 });
 
+// ✅ START SERVER
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Server running on ${PORT}`);
+  console.log(`✅ Server running on port ${PORT}`);
 });
