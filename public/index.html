@@ -1,122 +1,70 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LeetCode AI Helper</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;800&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <div class="bg-grid"></div>
-    <div class="glow glow-1"></div>
-    <div class="glow glow-2"></div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode AI Helper</title>
 
-    <div class="container">
-      <!-- ── Header ── -->
-      <header class="header">
-        <div class="logo">
-          <span class="logo-bracket">{</span>
-          <span class="logo-text">LC</span>
-          <span class="logo-bracket">}</span>
-        </div>
-        <div class="header-title">
-          <h1>LeetCode <span class="accent">AI</span> Helper</h1>
-          <p class="subtitle">Hints, not handouts.</p>
-        </div>
-        <div class="hint-badge" id="hintLevelBadge" title="Current hint depth">
-          Hint&nbsp;<span id="hintLevelDisplay">1</span>/3
-        </div>
-      </header>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
 
-      <!-- ── Input Panel ── -->
-      <section class="card input-card">
-        <label class="card-label" for="problemInput">
-          <span class="label-dot"></span> Paste your LeetCode problem
-        </label>
-        <textarea
-          id="problemInput"
-          class="problem-textarea"
-          placeholder="Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target..."
-          spellcheck="false"
-          maxlength="8000"
-        ></textarea>
-        <div class="textarea-footer">
-          <span class="char-count" id="charCount">0 / 8000</span>
-          <div class="btn-group">
-            <button class="btn btn-secondary" id="clearBtn" title="Clear input">
-              Clear
-            </button>
-            <button class="btn btn-primary" id="askBtn">
-              <span class="btn-text">Get Hint</span>
-              <span class="btn-icon">→</span>
-            </button>
-          </div>
-        </div>
-      </section>
+<body>
+  <div class="container">
 
-      <!-- ── Loading ── -->
-      <div class="loader-wrapper" id="loader" aria-live="polite" aria-label="Loading">
-        <div class="loader-bar">
-          <div class="loader-fill"></div>
+    <!-- Header -->
+    <header class="header">
+      <h1>LeetCode <span>AI</span> Helper 🚀</h1>
+      <p>Hints, not handouts.</p>
+    </header>
+
+    <!-- Input -->
+    <div class="card">
+      <textarea id="problemInput" placeholder="Paste your LeetCode problem..."></textarea>
+
+      <div class="controls">
+        <span id="charCount">0 / 8000</span>
+
+        <div>
+          <button id="clearBtn">Clear</button>
+          <button id="askBtn">Get Hint →</button>
         </div>
-        <p class="loader-text">Thinking<span class="dots"><span>.</span><span>.</span><span>.</span></span></p>
       </div>
-
-      <!-- ── Error Banner ── -->
-      <div class="error-banner" id="errorBanner" role="alert">
-        <span class="error-icon">⚠</span>
-        <span id="errorText"></span>
-        <button class="error-close" id="errorClose" aria-label="Dismiss error">✕</button>
-      </div>
-
-      <!-- ── Results ── -->
-      <section class="results" id="results" aria-live="polite">
-        <!-- Hint -->
-        <div class="result-card card" id="cardHint">
-          <div class="result-header">
-            <span class="result-tag tag-hint">HINT</span>
-            <span class="result-level" id="resultLevel"></span>
-          </div>
-          <p class="result-body" id="hintText"></p>
-        </div>
-
-        <!-- Approach -->
-        <div class="result-card card" id="cardApproach">
-          <div class="result-header">
-            <span class="result-tag tag-approach">APPROACH</span>
-          </div>
-          <p class="result-body" id="approachText"></p>
-        </div>
-
-        <!-- Complexity -->
-        <div class="result-card card" id="cardComplexity">
-          <div class="result-header">
-            <span class="result-tag tag-complexity">COMPLEXITY</span>
-          </div>
-          <p class="result-body" id="complexityText"></p>
-        </div>
-
-        <!-- Next Hint Button -->
-        <div class="next-hint-wrapper" id="nextHintWrapper">
-          <button class="btn btn-next" id="nextHintBtn">
-            <span>Deeper Hint</span>
-            <span class="next-hint-level" id="nextHintLevel"></span>
-          </button>
-          <p class="next-hint-note">Same problem, more guidance</p>
-        </div>
-      </section>
-
-      <footer class="footer">
-        <span>Built with Node.js + OpenAI &nbsp;·&nbsp; API key stays on server</span>
-      </footer>
     </div>
 
-    <script src="script.js"></script>
-  </body>
+    <!-- Loader -->
+    <div id="loader" class="loader hidden">Thinking...</div>
+
+    <!-- Error -->
+    <div id="errorBanner" class="error hidden"></div>
+
+    <!-- Results -->
+    <div id="results" class="hidden">
+      <div class="result">
+        <h3>Hint</h3>
+        <p id="hintText"></p>
+      </div>
+
+      <div class="result">
+        <h3>Approach</h3>
+        <p id="approachText"></p>
+      </div>
+
+      <div class="result">
+        <h3>Complexity</h3>
+        <p id="complexityText"></p>
+      </div>
+
+      <button id="nextHintBtn">Deeper Hint</button>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      Built with Node.js + Gemini API · API key stays on server
+    </footer>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
 </html>
