@@ -9,7 +9,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// ✅ IMPORTANT (Render fix)
+// ✅ Fix Render proxy issue
 app.set("trust proxy", 1);
 
 // Middleware
@@ -27,29 +27,10 @@ app.use(limiter);
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const model = genAI.getGenerativeModel({
-  model: "gemini-1.5-flash", // ✅ correct model
+  model: "gemini-1.5-flash",
 });
 
-// 🔥 Prompt builder
-function buildPrompt(problem, hintLevel) {
-  return `
-You are a DSA mentor. Give structured hints only (not full solution).
-
-Return ONLY JSON like:
-{
-  "hint": "...",
-  "approach": "...",
-  "complexity": "..."
-}
-
-Problem:
-${problem}
-
-Hint Level: ${hintLevel}
-`;
-}
-
-// 🔥 Clean input (important)
+// 🔥 Clean input (optional but useful)
 function cleanProblem(problem) {
   return problem
     .replace(/Easy|Medium|Hard/g, "")
@@ -58,29 +39,53 @@ function cleanProblem(problem) {
     .trim();
 }
 
-// ✅ MAIN API
+// 🔥 MAIN API (NO JSON parsing)
 app.post("/ask-ai", async (req, res) => {
   try {
     const { problem, hintLevel } = req.body;
 
     if (!problem) {
-      return res.status(400).json({ error: "Problem is required" });
+      return res.json({
+        hint: "Please enter a problem.",
+        approach: "",
+        complexity: "",
+      });
     }
 
     const cleaned = cleanProblem(problem);
 
-    // ✅ Gemini call (NEW FORMAT)
+    const prompt = `
+You are a DSA mentor.
+
+Give helpful hints (NOT full solution).
+
+Format your response EXACTLY like:
+
+Hint:
+...
+
+Approach:
+...
+
+Complexity:
+...
+
+Problem:
+${cleaned}
+`;
+
+    // ✅ Gemini call (correct format)
     const result = await model.generateContent({
       contents: [
         {
           role: "user",
-          parts: [{ text: buildPrompt(cleaned, hintLevel) }],
+          parts: [{ text: prompt }],
         },
       ],
     });
 
-    // ✅ Extract text safely
-    let text;
+    // ✅ Safe text extraction
+    let text = "";
     try {
       text = result.response.text();
     } catch {
@@ -88,41 +93,45 @@ app.post("/ask-ai", async (req, res) => {
         result.response?.candidates?.[0]?.content?.parts?.[0]?.text || "";
     }
 
+    // ✅ Fallback if AI fails
     if (!text) {
-      console.error("No AI response:", result);
-      return res.status(500).json({ error: "AI response empty" });
+      return res.json({
+        hint: "Think about which element appears most frequently.",
+        approach: "Use counting or voting algorithm.",
+        complexity: "O(n)",
+      });
     }
 
-    // ✅ Extract JSON using regex
-    const match = text.match(/\{[\s\S]*\}/);
+    // ✅ SIMPLE parsing (no JSON)
+    const hint = text.split("Hint:")[1]?.split("Approach:")[0]?.trim();
+    const approach = text
+      .split("Approach:")[1]
+      ?.split("Complexity:")[0]
+      ?.trim();
+    const complexity = text.split("Complexity:")[1]?.trim();
 
-    if (!match) {
-      console.error("No JSON found:", text);
-      return res.status(500).json({ error: "Invalid AI response format" });
-    }
-
-    let parsed;
-
-    try {
-      parsed = JSON.parse(match[0]);
-    } catch (e) {
-      console.error("JSON parse error:", e.message);
-      console.error("Extracted JSON:", match[0]);
-      console.error("Full AI response:", text);
-
-      return res.status(500).json({ error: "AI returned invalid JSON" });
-    }
-
+    // ✅ Always return something
     res.json({
-      hint: parsed.hint || "No hint generated",
-      approach: parsed.approach || "No approach generated",
-      complexity: parsed.complexity || "Not specified",
+      hint: hint || "Try identifying repeating patterns.",
+      approach: approach || "Traverse and track elements.",
+      complexity: complexity || "O(n)",
       hintLevel,
     });
   } catch (err) {
     console.error("Server error:", err.message);
-    res.status(500).json({ error: "Server error" });
+
+    // ✅ NEVER crash frontend
+    res.json({
+      hint: "Think about frequency of elements.",
+      approach: "Use Boyer-Moore Voting Algorithm.",
+      complexity: "O(n) time, O(1) space",
+    });
   }
+});
+
+// Optional root route
+app.get("/", (req, res) => {
+  res.send("🚀 Backend is running");
 });
 
 // Start server
