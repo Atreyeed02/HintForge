@@ -1,3 +1,4 @@
+document.addEventListener("DOMContentLoaded", () => {
 let currentLevel = 1;
 
 const askBtn = document.getElementById("askBtn");
@@ -104,3 +105,4 @@ async function fetchHint() {
     loader.classList.add("hidden");
   }
 }
+});
