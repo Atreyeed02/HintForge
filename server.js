@@ -1,96 +1,117 @@
-require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const rateLimit = require("express-rate-limit");
-const { GoogleGenerativeAI } = require("@google/generative-ai");
-const path = require("path");
+import express from "express";
+import cors from "cors";
+import rateLimit from "express-rate-limit";
+import dotenv from "dotenv";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// ─── Gemini Setup ─────────────────────────────────────────────
-if (!process.env.GEMINI_API_KEY) {
-  console.error("❌ GEMINI_API_KEY is missing. Check your .env file");
-  process.exit(1);
-}
+// ✅ IMPORTANT (Render fix)
+app.set("trust proxy", 1);
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-// ─── Middleware ───────────────────────────────────────────────
+// Middleware
 app.use(cors());
-app.use(express.json({ limit: "16kb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.json());
 
-// ─── Rate Limiting ────────────────────────────────────────────
+// Rate limit
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 30,
 });
-app.use("/ask-ai", limiter);
+app.use(limiter);
 
-// ─── Prompt Builder ───────────────────────────────────────────
-function buildPrompt(problem, hintLevel = 1) {
-  const levelNote =
-    hintLevel === 1
-      ? "Give a very small hint."
-      : hintLevel === 2
-      ? "Give a moderate hint."
-      : "Give a strong directional hint.";
+// ✅ Gemini setup
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
+const model = genAI.getGenerativeModel({
+  model: "gemini-1.5-flash", // ✅ correct model
+});
+
+// 🔥 Prompt builder
+function buildPrompt(problem, hintLevel) {
   return `
-You are a DSA tutor.
+You are a DSA mentor. Give structured hints only (not full solution).
 
-Return ONLY valid JSON. No extra text.
-
+Return ONLY JSON like:
 {
-  "hint": "small hint only",
-  "approach": "step by step idea",
-  "complexity": "time and space complexity"
+  "hint": "...",
+  "approach": "...",
+  "complexity": "..."
 }
-
-Hint Level: ${hintLevel}
-${levelNote}
 
 Problem:
 ${problem}
+
+Hint Level: ${hintLevel}
 `;
 }
 
-// ─── Route ────────────────────────────────────────────────────
+// 🔥 Clean input (important)
+function cleanProblem(problem) {
+  return problem
+    .replace(/Easy|Medium|Hard/g, "")
+    .replace(/Topics|Companies/g, "")
+    .replace(/premium_lock_icon/g, "")
+    .trim();
+}
+
+// ✅ MAIN API
 app.post("/ask-ai", async (req, res) => {
   try {
-    const { problem, hintLevel = 1 } = req.body;
+    const { problem, hintLevel } = req.body;
 
-    const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash-latest",
+    if (!problem) {
+      return res.status(400).json({ error: "Problem is required" });
+    }
+
+    const cleaned = cleanProblem(problem);
+
+    // ✅ Gemini call (NEW FORMAT)
+    const result = await model.generateContent({
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: buildPrompt(cleaned, hintLevel) }],
+        },
+      ],
     });
 
-    const result = await model.generateContent(
-      buildPrompt(problem, hintLevel)
-    );
+    // ✅ Extract text safely
+    let text;
+    try {
+      text = result.response.text();
+    } catch {
+      text =
+        result.response?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    }
 
-    let text = result.response.text();
+    if (!text) {
+      console.error("No AI response:", result);
+      return res.status(500).json({ error: "AI response empty" });
+    }
 
-// 🔥 BEST FIX: extract JSON using regex
-const match = text.match(/\{[\s\S]*\}/);
+    // ✅ Extract JSON using regex
+    const match = text.match(/\{[\s\S]*\}/);
 
-if (!match) {
-  console.error("No JSON found:", text);
-  return res.status(500).json({ error: "Invalid AI response format" });
-}
+    if (!match) {
+      console.error("No JSON found:", text);
+      return res.status(500).json({ error: "Invalid AI response format" });
+    }
 
-let parsed;
+    let parsed;
 
-try {
-  parsed = JSON.parse(match[0]);
-} catch (e) {
-  console.error("JSON parse error:", e.message);
-  console.error("Extracted JSON:", match[0]);
-  console.error("Full AI response:", text);
+    try {
+      parsed = JSON.parse(match[0]);
+    } catch (e) {
+      console.error("JSON parse error:", e.message);
+      console.error("Extracted JSON:", match[0]);
+      console.error("Full AI response:", text);
 
-  return res.status(500).json({ error: "AI returned invalid JSON" });
-}
-
+      return res.status(500).json({ error: "AI returned invalid JSON" });
+    }
 
     res.json({
       hint: parsed.hint || "No hint generated",
@@ -98,14 +119,13 @@ try {
       complexity: parsed.complexity || "Not specified",
       hintLevel,
     });
-
   } catch (err) {
     console.error("Server error:", err.message);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// ─── Start ────────────────────────────────────────────────────
+// Start server
 app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);
 });
