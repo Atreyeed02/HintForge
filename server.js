@@ -1,4 +1,3 @@
-// server.js
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
@@ -39,11 +38,14 @@ function buildPrompt(problem, hintLevel = 1) {
       : "Give a strong directional hint.";
 
   return `
-Return ONLY valid JSON:
+You are a DSA tutor.
+
+Return ONLY valid JSON. No extra text.
+
 {
-  "hint": "...",
-  "approach": "...",
-  "complexity": "..."
+  "hint": "small hint only",
+  "approach": "step by step idea",
+  "complexity": "time and space complexity"
 }
 
 Hint Level: ${hintLevel}
@@ -67,26 +69,35 @@ app.post("/ask-ai", async (req, res) => {
       buildPrompt(problem, hintLevel)
     );
 
-    const text = result.response.text();
+    let text = result.response.text();
+
+    // 🔥 FIX: Extract JSON safely (Gemini adds extra text sometimes)
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}") + 1;
+
+    if (start === -1 || end === -1) {
+      return res.status(500).json({ error: "Invalid AI response format" });
+    }
+
+    text = text.slice(start, end);
 
     let parsed;
     try {
       parsed = JSON.parse(text);
-    } catch {
-      return res.status(500).json({
-        error: "AI returned invalid JSON",
-      });
+    } catch (e) {
+      console.error("JSON parse error:", text);
+      return res.status(500).json({ error: "AI returned invalid JSON" });
     }
 
     res.json({
-      hint: parsed.hint,
-      approach: parsed.approach,
-      complexity: parsed.complexity,
+      hint: parsed.hint || "No hint generated",
+      approach: parsed.approach || "No approach generated",
+      complexity: parsed.complexity || "Not specified",
       hintLevel,
     });
 
   } catch (err) {
-    console.error(err);
+    console.error("Server error:", err.message);
     res.status(500).json({ error: "Server error" });
   }
 });
