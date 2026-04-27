@@ -62,7 +62,7 @@ app.post("/ask-ai", async (req, res) => {
     const { problem, hintLevel = 1 } = req.body;
 
     const model = genAI.getGenerativeModel({
-      model: "gemini-1.5-flash",
+      model: "gemini-1.5-flash-latest",
     });
 
     const result = await model.generateContent(
@@ -107,5 +107,5 @@ try {
 
 // ─── Start ────────────────────────────────────────────────────
 app.listen(PORT, () => {
-  console.log(`✅ Server running on http://localhost:${PORT}`);
+  console.log(`✅ Server running on port ${PORT}`);
 });
