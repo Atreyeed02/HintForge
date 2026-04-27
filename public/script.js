@@ -92,7 +92,7 @@ async function fetchHint(problem, hintLevel) {
   setLoading(true);
 
   try {
-    const response = await fetch("/ask-ai", {
+    const response = await fetch("https://leetcode-ai-helper.onrender.com/ask-ai", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
