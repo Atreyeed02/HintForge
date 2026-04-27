@@ -63,7 +63,7 @@ async function getHint() {
     errorBanner.classList.add("hidden");
     nextBtn.disabled = true;
 
-    const res = await fetch("/ask-ai", {
+    const res = await fetch("https://leetcode-ai-helper.onrender.com/ask-ai", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

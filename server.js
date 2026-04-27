@@ -9,16 +9,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.set("trust proxy", 1);
+// 🔥 IMPORTANT for Render
+app.set("trust proxy", true);
 
-// 🔥 CHECK API KEY FIRST
+// ✅ CHECK KEY
 if (!process.env.GEMINI_API_KEY) {
-  console.error("❌ GEMINI_API_KEY missing");
+  console.error("❌ GEMINI_API_KEY is missing");
 }
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// ✅ SAFE MODEL (MOST STABLE)
+// ✅ MOST STABLE MODEL RIGHT NOW
 const model = genAI.getGenerativeModel({
   model: "gemini-1.5-flash",
 });
@@ -27,20 +28,20 @@ app.post("/ask-ai", async (req, res) => {
   try {
     const { problem, hintLevel } = req.body;
 
-    if (!problem) {
-      return res.status(400).json({ error: "No problem provided" });
+    if (!problem || !hintLevel) {
+      return res.status(400).json({ error: "Missing input" });
     }
 
     const prompt = `
 You are a DSA tutor.
 
-STRICT RULES:
-- Level 1: very small hint
-- Level 2: deeper hint
-- Level 3: approach only (no code)
-- Level 4: full code + explanation
+Rules:
+Level 1 → very small hint
+Level 2 → deeper hint
+Level 3 → approach only (NO code)
+Level 4 → full code + explanation
 
-Do NOT repeat same hint.
+Do NOT repeat hints.
 
 Level: ${hintLevel}
 
@@ -50,16 +51,14 @@ ${problem}
 
     const result = await model.generateContent(prompt);
 
-    // 🔥 SAFE EXTRACTION
-    const response = result.response;
-    const text = response.text();
+    const text = result.response.text();
 
-    console.log("AI Response:", text);
+    console.log("AI:", text);
 
     res.json({ response: text });
 
   } catch (err) {
-    console.error("🔥 FULL ERROR:", err);
+    console.error("🔥 ERROR:", err);
 
     res.status(500).json({
       error: err.message || "Server error",
@@ -67,12 +66,12 @@ ${problem}
   }
 });
 
-// ✅ HEALTH CHECK ROUTE
+// ✅ TEST ROUTE
 app.get("/", (req, res) => {
-  res.send("Backend running 🚀");
+  res.send("Backend working 🚀");
 });
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`Server running on ${PORT}`);
 });
