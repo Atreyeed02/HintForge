@@ -17,11 +17,13 @@ const progress = document.getElementById("progress");
 
 const stepNumber = document.getElementById("stepNumber");
 
+
 // ✅ START BUTTON
 askBtn.addEventListener("click", async () => {
   currentLevel = 1;
   await fetchHint();
 });
+
 
 // ✅ NEXT BUTTON
 nextHintBtn.addEventListener("click", async () => {
@@ -32,6 +34,7 @@ nextHintBtn.addEventListener("click", async () => {
     location.reload();
   }
 });
+
 
 // 🔥 MAIN FUNCTION
 async function fetchHint() {
@@ -46,21 +49,25 @@ async function fetchHint() {
   errorBanner.classList.add("hidden");
 
   try {
+    console.log("Sending request...", problem, currentLevel);
+
     const res = await fetch("https://leetcode-ai-helper.onrender.com/ask-ai", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": "application/json"
       },
-      body: JSON.stringify({ problem, hintLevel: currentLevel }),
+      body: JSON.stringify({
+        problem: problem,
+        hintLevel: currentLevel   // ✅ FIXED HERE
+      })
     });
 
     const data = await res.json();
-
     console.log("Response:", data);
 
     if (!res.ok) throw new Error(data.error || "Failed");
 
-    // SHOW UI
+    // ✅ SHOW UI
     results.classList.remove("hidden");
     progress.classList.remove("hidden");
 
@@ -71,7 +78,7 @@ async function fetchHint() {
     approachText.innerText = "";
     complexityText.innerText = "";
 
-    // LEVEL LOGIC
+    // ✅ LEVEL LOGIC
     if (currentLevel === 1 || currentLevel === 2) {
       hintText.innerText = data.response;
     } 
@@ -82,7 +89,7 @@ async function fetchHint() {
       complexityText.innerText = data.response;
     }
 
-    // BUTTON TEXT
+    // ✅ BUTTON TEXT CHANGE
     if (currentLevel >= 3) {
       nextHintBtn.innerText = "Show Answer 🔥";
     } else {
@@ -90,7 +97,7 @@ async function fetchHint() {
     }
 
   } catch (err) {
-    console.error(err);
+    console.error("ERROR:", err);
     errorBanner.innerText = "Server error. Try again.";
     errorBanner.classList.remove("hidden");
   } finally {
