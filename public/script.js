@@ -10,37 +10,52 @@ const approachText = document.getElementById("approachText");
 const complexityText = document.getElementById("complexityText");
 
 const nextHintBtn = document.getElementById("nextHintBtn");
+const stepNumber = document.getElementById("stepNumber");
+const progress = document.getElementById("progress");
 
 let currentProblem = "";
 let currentLevel = 1;
 
-// ✅ IMPORTANT → your backend URL
 const API_URL = "https://leetcode-ai-helper.onrender.com/ask-ai";
 
+// 🔥 Start solving
 askBtn.addEventListener("click", () => {
   currentProblem = problemInput.value.trim();
-  currentLevel = 1;
-  getHint(currentLevel);
-});
 
-nextHintBtn.addEventListener("click", () => {
-  currentLevel++;
-  getHint(currentLevel);
-});
-
-clearBtn.addEventListener("click", () => {
-  problemInput.value = "";
-  results.classList.add("hidden");
-});
-
-async function getHint(level) {
   if (!currentProblem) {
     showError("Paste a problem first");
     return;
   }
 
+  currentLevel = 1;
+  progress.classList.remove("hidden");
+  results.classList.add("hidden");
+
+  getHint(currentLevel);
+});
+
+// 🔥 Next step (hint / answer)
+nextHintBtn.addEventListener("click", () => {
+  currentLevel++;
+  getHint(currentLevel);
+});
+
+// 🔥 Clear
+clearBtn.addEventListener("click", () => {
+  problemInput.value = "";
+  results.classList.add("hidden");
+  progress.classList.add("hidden");
+  currentLevel = 1;
+  nextHintBtn.innerText = "Next Hint →";
+});
+
+// 🔥 MAIN FUNCTION
+async function getHint(level) {
   showLoader();
-  askBtn.innerText = "Thinking...";
+  hideError();
+
+  // update step number
+  stepNumber.innerText = level;
 
   try {
     const res = await fetch(API_URL, {
@@ -56,23 +71,40 @@ async function getHint(level) {
 
     const data = await res.json();
 
-    if (!res.ok) throw new Error(data.error);
-
+    // update UI
     hintText.innerText = data.hint;
     approachText.innerText = data.approach;
     complexityText.innerText = data.complexity;
 
     results.classList.remove("hidden");
-    hideError();
+
+    // 🔥 button logic
+    if (currentLevel === 1) {
+      nextHintBtn.innerText = "Next Hint →";
+    } else if (currentLevel === 2) {
+      nextHintBtn.innerText = "Deeper Hint →";
+    } else if (currentLevel === 3) {
+      nextHintBtn.innerText = "Show Answer 🔥";
+    } else {
+      nextHintBtn.innerText = "Restart";
+    }
+
+    // 🔥 restart after answer
+    if (currentLevel > 4) {
+      currentLevel = 1;
+      results.classList.add("hidden");
+      progress.classList.add("hidden");
+      nextHintBtn.innerText = "Next Hint →";
+    }
 
   } catch (err) {
-    showError(err.message || "Server error");
+    showError("Server error. Try again.");
   } finally {
     hideLoader();
-    askBtn.innerText = "Get Hint →";
   }
 }
 
+// 🔧 Helpers
 function showLoader() {
   loader.classList.remove("hidden");
 }

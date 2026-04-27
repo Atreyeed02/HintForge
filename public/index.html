@@ -2,69 +2,73 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LeetCode AI Helper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HintForge 🚀</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono&family=Syne:wght@600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 
 <body>
+
   <div class="container">
 
     <!-- Header -->
     <header class="header">
-      <h1>LeetCode <span>AI</span> Helper 🚀</h1>
-      <p>Hints, not handouts.</p>
+      <h1>Hint<span>Forge</span> 🚀</h1>
+      <p>Learn step by step. Not spoon-fed.</p>
     </header>
 
     <!-- Input -->
-    <div class="card">
-      <textarea id="problemInput" placeholder="Paste your LeetCode problem..."></textarea>
+    <div class="card input-card">
+      <textarea id="problemInput" placeholder="Paste your problem here..."></textarea>
 
       <div class="controls">
-        <span id="charCount">0 / 8000</span>
-
-        <div>
-          <button id="clearBtn">Clear</button>
-          <button id="askBtn">Get Hint →</button>
-        </div>
+        <button id="clearBtn">Clear</button>
+        <button id="askBtn">Start Solving →</button>
       </div>
     </div>
 
+    <!-- Progress -->
+    <div id="progress" class="hidden">
+      <p>Step <span id="stepNumber">1</span> of 4</p>
+    </div>
+
     <!-- Loader -->
-    <div id="loader" class="loader hidden">Thinking...</div>
+    <div id="loader" class="loader hidden">⏳ Thinking...</div>
 
     <!-- Error -->
     <div id="errorBanner" class="error hidden"></div>
 
     <!-- Results -->
     <div id="results" class="hidden">
+
       <div class="result">
-        <h3>Hint</h3>
+        <h3>💡 Hint</h3>
         <p id="hintText"></p>
       </div>
 
       <div class="result">
-        <h3>Approach</h3>
+        <h3>🧠 Approach</h3>
         <p id="approachText"></p>
       </div>
 
       <div class="result">
-        <h3>Complexity</h3>
+        <h3>⏱ Complexity</h3>
         <p id="complexityText"></p>
       </div>
 
-      <button id="nextHintBtn">Deeper Hint</button>
+      <button id="nextHintBtn">Next Hint →</button>
+
     </div>
 
-    <!-- Footer -->
     <footer>
-      Built with Node.js + Gemini API · API key stays on server
+      Built with Gemini · Think before you code
     </footer>
 
   </div>
 
   <script src="script.js"></script>
+
 </body>
 </html>
