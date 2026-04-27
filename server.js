@@ -71,23 +71,26 @@ app.post("/ask-ai", async (req, res) => {
 
     let text = result.response.text();
 
-    // 🔥 FIX: Extract JSON safely (Gemini adds extra text sometimes)
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}") + 1;
+// 🔥 BEST FIX: extract JSON using regex
+const match = text.match(/\{[\s\S]*\}/);
 
-    if (start === -1 || end === -1) {
-      return res.status(500).json({ error: "Invalid AI response format" });
-    }
+if (!match) {
+  console.error("No JSON found:", text);
+  return res.status(500).json({ error: "Invalid AI response format" });
+}
 
-    text = text.slice(start, end);
+let parsed;
 
-    let parsed;
-    try {
-      parsed = JSON.parse(text);
-    } catch (e) {
-      console.error("JSON parse error:", text);
-      return res.status(500).json({ error: "AI returned invalid JSON" });
-    }
+try {
+  parsed = JSON.parse(match[0]);
+} catch (e) {
+  console.error("JSON parse error:", e.message);
+  console.error("Extracted JSON:", match[0]);
+  console.error("Full AI response:", text);
+
+  return res.status(500).json({ error: "AI returned invalid JSON" });
+}
+
 
     res.json({
       hint: parsed.hint || "No hint generated",
