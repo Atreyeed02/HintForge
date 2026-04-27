@@ -18,7 +18,7 @@ let currentLevel = 1;
 
 const API_URL = "https://leetcode-ai-helper.onrender.com/ask-ai";
 
-// 🔥 Start solving
+// START
 askBtn.addEventListener("click", () => {
   currentProblem = problemInput.value.trim();
 
@@ -34,13 +34,13 @@ askBtn.addEventListener("click", () => {
   getHint(currentLevel);
 });
 
-// 🔥 Next step (hint / answer)
+// NEXT
 nextHintBtn.addEventListener("click", () => {
   currentLevel++;
   getHint(currentLevel);
 });
 
-// 🔥 Clear
+// CLEAR
 clearBtn.addEventListener("click", () => {
   problemInput.value = "";
   results.classList.add("hidden");
@@ -49,12 +49,11 @@ clearBtn.addEventListener("click", () => {
   nextHintBtn.innerText = "Next Hint →";
 });
 
-// 🔥 MAIN FUNCTION
+// MAIN
 async function getHint(level) {
   showLoader();
   hideError();
 
-  // update step number
   stepNumber.innerText = level;
 
   try {
@@ -71,25 +70,24 @@ async function getHint(level) {
 
     const data = await res.json();
 
-    // update UI
     hintText.innerText = data.hint;
-    approachText.innerText = data.approach;
-    complexityText.innerText = data.complexity;
+    approachText.innerText = data.approach || "";
+    complexityText.innerText = data.complexity || "";
 
     results.classList.remove("hidden");
 
-    // 🔥 button logic
+    // BUTTON LOGIC
     if (currentLevel === 1) {
       nextHintBtn.innerText = "Next Hint →";
     } else if (currentLevel === 2) {
       nextHintBtn.innerText = "Deeper Hint →";
     } else if (currentLevel === 3) {
       nextHintBtn.innerText = "Show Answer 🔥";
-    } else {
-      nextHintBtn.innerText = "Restart";
+    } else if (currentLevel === 4) {
+      nextHintBtn.innerText = "Restart 🔄";
     }
 
-    // 🔥 restart after answer
+    // RESET AFTER ANSWER
     if (currentLevel > 4) {
       currentLevel = 1;
       results.classList.add("hidden");
@@ -98,13 +96,13 @@ async function getHint(level) {
     }
 
   } catch (err) {
-    showError("Server error. Try again.");
+    showError("Server error");
   } finally {
     hideLoader();
   }
 }
 
-// 🔧 Helpers
+// HELPERS
 function showLoader() {
   loader.classList.remove("hidden");
 }

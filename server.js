@@ -25,7 +25,7 @@ const model = genAI.getGenerativeModel({
   model: "gemini-1.5-flash",
 });
 
-// clean input
+// 🔥 CLEAN INPUT
 function cleanProblem(problem) {
   return problem
     .replace(/Easy|Medium|Hard/g, "")
@@ -34,45 +34,51 @@ function cleanProblem(problem) {
     .trim();
 }
 
-// prompt logic (🔥 NEW FEATURE)
+// 🔥 SMART PROMPT (KEY FIX)
 function buildPrompt(problem, level) {
-  if (level < 4) {
+  if (level === 1) {
     return `
-You are a DSA mentor.
-
-Give Hint Level ${level}.
-
-DO NOT give full solution.
-
-Format:
-
-Hint:
-...
-
-Approach:
-...
-
-Complexity:
-...
-
-Problem:
-${problem}
-`;
-  } else {
-    return `
-You are a DSA expert.
-
-Give FULL solution.
-
-Include:
-- Explanation
-- Code (C++ or Python)
-- Complexity
+Give ONLY a tiny hint (1-2 lines).
+DO NOT give approach or solution.
 
 Problem:
 ${problem}
 `;
   }
+
+  if (level === 2) {
+    return `
+Give a clearer hint and direction.
+Still DO NOT give full solution.
+
+Problem:
+${problem}
+`;
+  }
+
+  if (level === 3) {
+    return `
+Give detailed approach.
+Explain logic clearly.
+NO CODE.
+
+Problem:
+${problem}
+`;
+  }
+
+  // 🔥 FINAL LEVEL
+  return `
+Give COMPLETE solution.
+
+Include:
+- Explanation
+- Code (C++ or Python)
+- Time & Space complexity
+
+Problem:
+${problem}
+`;
 }
 
 app.post("/ask-ai", async (req, res) => {
@@ -81,7 +87,7 @@ app.post("/ask-ai", async (req, res) => {
 
     if (!problem) {
       return res.json({
-        hint: "Please enter a problem.",
+        hint: "Paste a problem first.",
         approach: "",
         complexity: "",
       });
@@ -108,40 +114,35 @@ app.post("/ask-ai", async (req, res) => {
 
     if (!text) {
       return res.json({
-        hint: "Think about frequency of elements.",
+        hint: "Try thinking about frequency.",
         approach: "Use counting or voting.",
         complexity: "O(n)",
       });
     }
 
-    // 👉 if final level → send full answer
+    // 🔥 LEVEL 4 = FULL ANSWER
     if (hintLevel >= 4) {
       return res.json({
-        hint: "Full Solution 👇",
+        hint: "🔥 Full Solution",
         approach: text,
         complexity: "",
       });
     }
 
-    // normal parsing
-    const hint = text.split("Hint:")[1]?.split("Approach:")[0]?.trim();
-    const approach = text.split("Approach:")[1]?.split("Complexity:")[0]?.trim();
-    const complexity = text.split("Complexity:")[1]?.trim();
-
-    res.json({
-      hint: hint || "Try identifying patterns.",
-      approach: approach || "Think step by step.",
-      complexity: complexity || "O(n)",
-      hintLevel,
+    // 🔥 SIMPLE PARSING
+    return res.json({
+      hint: text,
+      approach: "",
+      complexity: "",
     });
 
   } catch (err) {
     console.error(err.message);
 
     res.json({
-      hint: "Think about most frequent element.",
-      approach: "Use Boyer-Moore Voting Algorithm.",
-      complexity: "O(n)",
+      hint: "Think about repeating elements.",
+      approach: "",
+      complexity: "",
     });
   }
 });
