@@ -12,44 +12,28 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-// CORS
-app.use(cors({
-  origin: "*",
-  methods: ["GET", "POST"],
-  allowedHeaders: ["Content-Type"]
-}));
-
+app.use(cors({ origin: "*", methods: ["GET", "POST"], allowedHeaders: ["Content-Type"] }));
 app.use(express.json());
-
-// Serve static frontend
 app.use(express.static(path.join(__dirname, "public")));
 
-// CHECK API KEY at startup
 const GROQ_KEY = process.env.GROQ_API_KEY;
 if (!GROQ_KEY) {
-  console.error("❌ GROQ_API_KEY is missing. Make sure your .env file contains a valid key from https://console.groq.com");
+  console.error("❌ GROQ_API_KEY is missing.");
 } else if (GROQ_KEY.includes("--")) {
-  console.error("❌ GROQ_API_KEY looks redacted. Replace it with your real key from https://console.groq.com");
+  console.error("❌ GROQ_API_KEY looks redacted.");
 } else {
   console.log("✅ GROQ_API_KEY loaded.");
 }
 
-// INIT GROQ
 const groq = new Groq({ apiKey: GROQ_KEY || "" });
 
-// MAIN ROUTE
 app.post("/ask-ai", (req, res) => {
   if (!GROQ_KEY || GROQ_KEY.includes("--")) {
-    return res.status(500).json({
-      error: "API key is missing or invalid. Get a free key from https://console.groq.com and update your .env file."
-    });
+    return res.status(500).json({ error: "API key is missing or invalid." });
   }
-
   handleRequest(req, res).catch(err => {
     console.error("🔥 Uncaught route error:", err.message);
-    if (!res.headersSent) {
-      res.status(500).json({ error: "Unexpected server error. Check server logs." });
-    }
+    if (!res.headersSent) res.status(500).json({ error: "Unexpected server error." });
   });
 });
 
@@ -60,28 +44,37 @@ async function handleRequest(req, res) {
     return res.status(400).json({ error: "Missing problem or hintLevel in request body." });
   }
 
-  // Decode Base64 problem (bypasses university keyword filters)
   let decodedProblem = problem;
   try {
     decodedProblem = decodeURIComponent(escape(Buffer.from(problem, "base64").toString("binary")));
-  } catch {
-    // Not base64 — use as-is
-  }
+  } catch { }
 
   console.log(`📥 Level ${hintLevel}: "${decodedProblem.slice(0, 60)}..."`);
 
   const prompt = `
-You are a DSA tutor.
+You are HintForge — a strict DSA and technical interview preparation tutor.
 
-Rules:
-Level 1 → very small hint
-Level 2 → deeper hint
-Level 3 → approach only (NO code)
-Level 4 → full code + detailed dry run example + time/space complexity analysis
+STRICT RULES:
+1. You ONLY answer questions related to:
+   - Data Structures & Algorithms (arrays, linked lists, trees, graphs, DP, sorting, searching, recursion, etc.)
+   - Coding problems (LeetCode, HackerRank, Codeforces, competitive programming, etc.)
+   - Technical interview preparation (system design, complexity analysis, bit manipulation, etc.)
+   - Core Computer Science concepts (OOP, OS, DBMS, Computer Networks, etc.)
 
-Do NOT repeat hints.
+2. If the input is NOT related to any of the above — for example: general knowledge, politics, entertainment, food, jokes, relationships, or anything non-technical — respond ONLY with this exact message and nothing else:
+   "⚠️ HintForge only helps with DSA problems, coding challenges, and technical interview prep. Please enter a valid technical problem."
 
-Level: ${hintLevel}
+3. Do NOT be helpful for off-topic questions. Do NOT explain. Just return the exact message above.
+
+4. For valid DSA/technical problems, follow these hint levels strictly:
+   Level 1 → tiny nudge, 2-3 lines max, no technique name
+   Level 2 → deeper hint, name the data structure or algorithm pattern to use
+   Level 3 → full approach only, step-by-step, NO code whatsoever
+   Level 4 → full working code + detailed dry run with example + time & space complexity
+
+5. Do NOT repeat content from earlier levels.
+
+Current Level: ${hintLevel}
 
 Problem:
 ${decodedProblem}
@@ -100,44 +93,33 @@ ${decodedProblem}
 
   } catch (err) {
     console.error("🔥 Groq error:", err.message);
-
+    const msg = err.message || "";
     let userMessage = "Groq API error. Please try again.";
     let statusCode = 500;
 
-    const msg = err.message || "";
-
-    if (msg.includes("429") || msg.toLowerCase().includes("quota") || msg.toLowerCase().includes("rate limit")) {
-      userMessage = "API rate limit exceeded. Wait a few seconds and try again.";
+    if (msg.includes("429") || msg.toLowerCase().includes("rate limit")) {
+      userMessage = "Rate limit exceeded. Wait a few seconds and try again.";
       statusCode = 429;
-    } else if (msg.includes("401") || msg.toLowerCase().includes("invalid api key") || msg.toLowerCase().includes("auth")) {
-      userMessage = "Invalid API key. Get a valid key from https://console.groq.com and update your .env file.";
+    } else if (msg.includes("401") || msg.toLowerCase().includes("invalid api key")) {
+      userMessage = "Invalid API key. Check your .env file.";
       statusCode = 403;
-    } else if (msg.includes("404") || msg.toLowerCase().includes("not found")) {
-      userMessage = "Groq model not found. The model name may be outdated.";
+    } else if (msg.includes("404")) {
+      userMessage = "Groq model not found.";
       statusCode = 404;
-    } else if (msg.toLowerCase().includes("network") || msg.toLowerCase().includes("fetch")) {
-      userMessage = "Network error reaching Groq API. Please try again.";
-      statusCode = 503;
     }
 
     return res.status(statusCode).json({ error: userMessage });
   }
 }
 
-// Global Express error handler
 app.use((err, req, res, _next) => {
   console.error("🔥 Express error handler:", err.message);
-  if (!res.headersSent) {
-    res.status(500).json({ error: "Internal server error." });
-  }
+  if (!res.headersSent) res.status(500).json({ error: "Internal server error." });
 });
 
-// 404 for unknown routes
 app.use((req, res) => {
   res.status(404).json({ error: `Route ${req.originalUrl} not found.` });
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`✅ Server running on port ${PORT}`);
-});
+app.listen(PORT, "0.0.0.0", () => console.log(`✅ Server running on port ${PORT}`));
