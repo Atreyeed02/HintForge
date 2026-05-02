@@ -51,7 +51,7 @@ Rules:
 Level 1 → very small hint  
 Level 2 → deeper hint  
 Level 3 → approach only (NO code)  
-Level 4 → full code + explanation  
+Level 4 → full code + detailed dry run example + time/space complexity analysis
 
 Do NOT repeat hints.
 
