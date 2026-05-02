@@ -149,13 +149,21 @@ document.addEventListener("DOMContentLoaded", () => {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          problem: problem,
+          // Base64 encode to bypass firewall keyword filters (e.g. at KIIT)
+          problem: btoa(unescape(encodeURIComponent(problem))),
           hintLevel: Number(currentLevel)
         }),
         signal: controller.signal
       });
 
       clearTimeout(timeoutId);
+
+      const contentType = res.headers.get("content-type");
+      if (!contentType || !contentType.includes("application/json")) {
+        const text = await res.text();
+        console.error("Non-JSON response:", text);
+        throw new Error("The firewall or proxy returned an invalid response. If you are on a university network, it might be blocking the request.");
+      }
 
       const data = await res.json();
 

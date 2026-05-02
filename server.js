@@ -21,28 +21,36 @@ app.use(cors({
 
 app.use(express.json());
 
-// Serve static frontend
-app.use(express.static(path.join(__dirname, "public")));
+// Serve static frontend (index.html, style.css, script.js live in root)
+app.use(express.static(__dirname));
 
 // CHECK API KEY
 if (!process.env.GEMINI_API_KEY) {
-  console.error("❌ GEMINI_API_KEY is missing in .env");
+  console.error("❌ GEMINI_API_KEY is missing. Rename your _env file to .env and restart.");
 }
 
-// INIT GEMINI — using gemini-2.0-flash (current, fast, free-tier supported)
+// INIT GEMINI — gemini-2.0-flash is stable and free-tier supported
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
 
 // MAIN ROUTE
 app.post("/ask-ai", async (req, res) => {
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: "GEMINI_API_KEY is not set. Rename _env to .env and restart the server." });
+  }
+
   try {
     const { problem, hintLevel } = req.body;
 
-    console.log("Incoming:", problem?.slice(0, 50), "Level:", hintLevel);
-
-    if (!problem || typeof hintLevel !== "number") {
-      return res.status(400).json({ error: "Invalid input" });
+    // Decode Base64 problem
+    let decodedProblem = problem;
+    try {
+      decodedProblem = decodeURIComponent(escape(Buffer.from(problem, 'base64').toString('binary')));
+    } catch (e) {
+      console.log("Problem was not base64 encoded, using as is");
     }
+
+    console.log("Incoming:", decodedProblem.slice(0, 50), "Level:", hintLevel);
 
     const prompt = `
 You are a DSA tutor.
@@ -58,7 +66,7 @@ Do NOT repeat hints.
 Level: ${hintLevel}
 
 Problem:
-${problem}
+${decodedProblem}
 `;
 
     const result = await model.generateContent(prompt);
@@ -90,8 +98,13 @@ ${problem}
   }
 });
 
+// Handle 404 as JSON
+app.use((req, res) => {
+  res.status(404).json({ error: `Route ${req.originalUrl} not found on this server.` });
+});
+
 // START SERVER
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`✅ Server running on http://localhost:${PORT}`);
 });

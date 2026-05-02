@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "LeetCode AI Helper - Get hints, approaches, and complexity analysis for coding problems",
   "main": "server.js",
+  "type": "module",
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js"
