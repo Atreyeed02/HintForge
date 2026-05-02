@@ -5,143 +5,153 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>HintForge — DSA Tutor AI</title>
   <meta name="description" content="HintForge helps you learn DSA step by step with AI-powered progressive hints. Think before you code." />
-
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
-
 <body>
-  <!-- Animated background orbs -->
-  <div class="bg-orb bg-orb--1" aria-hidden="true"></div>
-  <div class="bg-orb bg-orb--2" aria-hidden="true"></div>
-  <div class="bg-orb bg-orb--3" aria-hidden="true"></div>
+
+  <div class="grid-bg" aria-hidden="true"></div>
+  <div class="noise" aria-hidden="true"></div>
 
   <div class="container">
 
     <!-- Header -->
-    <header class="header" id="header">
+    <header class="header">
       <div class="logo">
-        <div class="logo-icon">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-            <rect width="32" height="32" rx="8" fill="url(#logo-grad)"/>
-            <path d="M10 22V10l6 6 6-6v12" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <defs>
-              <linearGradient id="logo-grad" x1="0" y1="0" x2="32" y2="32">
-                <stop stop-color="#6366f1"/>
-                <stop offset="1" stop-color="#a855f7"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
+        <div class="logo-icon">⚒️</div>
         <h1>Hint<span>Forge</span></h1>
       </div>
       <p class="tagline">Learn step by step. Not spoon-fed.</p>
     </header>
 
-    <!-- Progress Steps -->
-    <div id="progress" class="progress-bar hidden">
-      <div class="progress-track">
-        <div class="progress-fill" id="progressFill"></div>
+    <!-- Level Track -->
+    <div class="level-track" id="levelTrack">
+      <div class="level-node" data-level="1">
+        <div class="level-bubble">
+          <span class="level-emoji">💡</span>
+          <span class="level-num">1</span>
+        </div>
+        <span class="level-name">Hint</span>
       </div>
-      <div class="progress-steps">
-        <div class="step-dot active" data-step="1">
-          <span class="step-icon">💡</span>
-          <span class="step-label">Hint</span>
+      <div class="level-connector"></div>
+      <div class="level-node" data-level="2">
+        <div class="level-bubble">
+          <span class="level-emoji">🔍</span>
+          <span class="level-num">2</span>
         </div>
-        <div class="step-dot" data-step="2">
-          <span class="step-icon">🔍</span>
-          <span class="step-label">Deep Hint</span>
+        <span class="level-name">Deep Hint</span>
+      </div>
+      <div class="level-connector"></div>
+      <div class="level-node" data-level="3">
+        <div class="level-bubble">
+          <span class="level-emoji">🧠</span>
+          <span class="level-num">3</span>
         </div>
-        <div class="step-dot" data-step="3">
-          <span class="step-icon">🧠</span>
-          <span class="step-label">Approach</span>
+        <span class="level-name">Approach</span>
+      </div>
+      <div class="level-connector"></div>
+      <div class="level-node" data-level="4">
+        <div class="level-bubble">
+          <span class="level-emoji">🔥</span>
+          <span class="level-num">4</span>
         </div>
-        <div class="step-dot" data-step="4">
-          <span class="step-icon">🔥</span>
-          <span class="step-label">Answer</span>
-        </div>
+        <span class="level-name">Answer</span>
       </div>
     </div>
 
     <!-- Input Card -->
-    <div class="card input-card" id="inputCard">
-      <div class="card-glow"></div>
-      <label for="problemInput" class="input-label">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+    <div class="input-card" id="inputCard">
+      <label class="input-label" for="problemInput">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
         Problem Statement
       </label>
-      <textarea id="problemInput" placeholder="Paste your LeetCode / DSA problem here...&#10;&#10;e.g. Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target."></textarea>
-
+      <textarea id="problemInput" placeholder="Paste your DSA / LeetCode problem here...&#10;&#10;e.g. Given an array nums and a target, return indices of the two numbers that add up to target."></textarea>
       <div class="controls">
-        <button id="clearBtn" class="btn btn--ghost">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <button id="clearBtn" class="btn btn-ghost">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           Clear
         </button>
-        <button id="askBtn" class="btn btn--primary">
+        <button id="askBtn" class="btn btn-primary">
           Start Solving
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </button>
       </div>
     </div>
 
     <!-- Loader -->
     <div id="loader" class="loader hidden">
-      <div class="loader-spinner"></div>
-      <span>AI is thinking...</span>
+      <div class="loader-dots">
+        <span></span><span></span><span></span>
+      </div>
+      <p>AI is forging your hint...</p>
     </div>
 
     <!-- Error Banner -->
     <div id="errorBanner" class="error-banner hidden">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      <span class="error-icon">⚠️</span>
       <span id="errorText"></span>
     </div>
 
     <!-- Results -->
     <div id="results" class="hidden">
 
-      <div class="result-card" id="hintCard">
-        <div class="result-header">
-          <span class="result-badge badge--hint">💡 Hint</span>
+      <!-- Level 1 & 2 Hint Card -->
+      <div class="result-card" id="hintCard" data-level="1">
+        <div class="result-card-top">
+          <div class="result-badge" id="hintBadge">
+            <span class="badge-emoji">💡</span>
+            <span class="badge-label">Hint</span>
+          </div>
           <span class="result-step" id="resultStep">Step 1 of 4</span>
         </div>
         <div class="result-body" id="hintText"></div>
+        <div class="card-glow-bar"></div>
       </div>
 
-      <div class="result-card" id="approachCard">
-        <div class="result-header">
-          <span class="result-badge badge--approach">🧠 Approach</span>
+      <!-- Level 3 Approach Card -->
+      <div class="result-card" id="approachCard" data-level="3">
+        <div class="result-card-top">
+          <div class="result-badge">
+            <span class="badge-emoji">🧠</span>
+            <span class="badge-label">Approach</span>
+          </div>
+          <span class="result-step">Step 3 of 4</span>
         </div>
         <div class="result-body" id="approachText"></div>
+        <div class="card-glow-bar"></div>
       </div>
 
-      <div class="result-card" id="answerCard">
-        <div class="result-header">
-          <span class="result-badge badge--answer">🔥 Answer</span>
+      <!-- Level 4 Answer Card -->
+      <div class="result-card" id="answerCard" data-level="4">
+        <div class="result-card-top">
+          <div class="result-badge">
+            <span class="badge-emoji">🔥</span>
+            <span class="badge-label">Full Answer</span>
+          </div>
+          <span class="result-step">Step 4 of 4</span>
         </div>
         <div class="result-body result-code" id="complexityText"></div>
+        <div class="card-glow-bar"></div>
       </div>
 
-      <button id="nextHintBtn" class="btn btn--next">
+      <button id="nextHintBtn" class="btn btn-next">
         Next Hint
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </button>
-
     </div>
 
     <!-- Footer -->
-    <footer id="footer">
-      <div class="footer-content">
-        <span>Built with <strong>Gemini AI</strong></span>
-        <span class="footer-sep">·</span>
-        <span>Think before you code</span>
-      </div>
+    <footer>
+      <span>Built with</span>
+      <span class="footer-brand">⚡ Groq AI</span>
+      <span class="footer-dot">·</span>
+      <span>Think before you code</span>
     </footer>
 
   </div>
 
-  <script src="script.js?v=2"></script>
-
+  <script src="script.js?v=3"></script>
 </body>
 </html>
