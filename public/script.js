@@ -143,7 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 60000);
 
-      const res = await fetch("/ask-ai", {
+      const res = await fetch("https://leetcode-ai-helper.onrender.com/ask-ai", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"

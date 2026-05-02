@@ -3,7 +3,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import Groq from "groq-sdk";
 
 dotenv.config();
 
@@ -21,44 +21,62 @@ app.use(cors({
 
 app.use(express.json());
 
-// Serve static frontend (index.html, style.css, script.js live in root)
-app.use(express.static(__dirname));
+// Serve static frontend
+app.use(express.static(path.join(__dirname, "public")));
 
-// CHECK API KEY
-if (!process.env.GEMINI_API_KEY) {
-  console.error("❌ GEMINI_API_KEY is missing. Rename your _env file to .env and restart.");
+// CHECK API KEY at startup
+const GROQ_KEY = process.env.GROQ_API_KEY;
+if (!GROQ_KEY) {
+  console.error("❌ GROQ_API_KEY is missing. Make sure your .env file contains a valid key from https://console.groq.com");
+} else if (GROQ_KEY.includes("--")) {
+  console.error("❌ GROQ_API_KEY looks redacted. Replace it with your real key from https://console.groq.com");
+} else {
+  console.log("✅ GROQ_API_KEY loaded.");
 }
 
-// INIT GEMINI — gemini-2.0-flash is stable and free-tier supported
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+// INIT GROQ
+const groq = new Groq({ apiKey: GROQ_KEY || "" });
 
 // MAIN ROUTE
-app.post("/ask-ai", async (req, res) => {
-  if (!process.env.GEMINI_API_KEY) {
-    return res.status(500).json({ error: "GEMINI_API_KEY is not set. Rename _env to .env and restart the server." });
+app.post("/ask-ai", (req, res) => {
+  if (!GROQ_KEY || GROQ_KEY.includes("--")) {
+    return res.status(500).json({
+      error: "API key is missing or invalid. Get a free key from https://console.groq.com and update your .env file."
+    });
   }
 
-  try {
-    const { problem, hintLevel } = req.body;
-
-    // Decode Base64 problem
-    let decodedProblem = problem;
-    try {
-      decodedProblem = decodeURIComponent(escape(Buffer.from(problem, 'base64').toString('binary')));
-    } catch (e) {
-      console.log("Problem was not base64 encoded, using as is");
+  handleRequest(req, res).catch(err => {
+    console.error("🔥 Uncaught route error:", err.message);
+    if (!res.headersSent) {
+      res.status(500).json({ error: "Unexpected server error. Check server logs." });
     }
+  });
+});
 
-    console.log("Incoming:", decodedProblem.slice(0, 50), "Level:", hintLevel);
+async function handleRequest(req, res) {
+  const { problem, hintLevel } = req.body;
 
-    const prompt = `
+  if (!problem || !hintLevel) {
+    return res.status(400).json({ error: "Missing problem or hintLevel in request body." });
+  }
+
+  // Decode Base64 problem (bypasses university keyword filters)
+  let decodedProblem = problem;
+  try {
+    decodedProblem = decodeURIComponent(escape(Buffer.from(problem, "base64").toString("binary")));
+  } catch {
+    // Not base64 — use as-is
+  }
+
+  console.log(`📥 Level ${hintLevel}: "${decodedProblem.slice(0, 60)}..."`);
+
+  const prompt = `
 You are a DSA tutor.
 
 Rules:
-Level 1 → very small hint  
-Level 2 → deeper hint  
-Level 3 → approach only (NO code)  
+Level 1 → very small hint
+Level 2 → deeper hint
+Level 3 → approach only (NO code)
 Level 4 → full code + detailed dry run example + time/space complexity analysis
 
 Do NOT repeat hints.
@@ -69,42 +87,57 @@ Problem:
 ${decodedProblem}
 `;
 
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
+  try {
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: 1024,
+    });
 
-    console.log("AI response:", text?.slice(0, 100));
-
-    res.json({ response: text });
+    const text = completion.choices[0].message.content;
+    console.log("✅ AI response:", text?.slice(0, 80));
+    return res.json({ response: text });
 
   } catch (err) {
-    console.error("🔥 FULL ERROR:", err.message);
+    console.error("🔥 Groq error:", err.message);
 
-    // Provide user-friendly error messages based on error type
-    let userMessage = "Server error. Try again.";
+    let userMessage = "Groq API error. Please try again.";
     let statusCode = 500;
 
-    if (err.message?.includes("429") || err.message?.includes("quota")) {
-      userMessage = "API quota exceeded. Your free-tier limit has been reached. Please wait a few minutes or check your Google AI billing at https://ai.google.dev";
+    const msg = err.message || "";
+
+    if (msg.includes("429") || msg.toLowerCase().includes("quota") || msg.toLowerCase().includes("rate limit")) {
+      userMessage = "API rate limit exceeded. Wait a few seconds and try again.";
       statusCode = 429;
-    } else if (err.message?.includes("403") || err.message?.includes("API_KEY")) {
-      userMessage = "Invalid API key. Check your GEMINI_API_KEY in the .env file.";
+    } else if (msg.includes("401") || msg.toLowerCase().includes("invalid api key") || msg.toLowerCase().includes("auth")) {
+      userMessage = "Invalid API key. Get a valid key from https://console.groq.com and update your .env file.";
       statusCode = 403;
-    } else if (err.message?.includes("404")) {
-      userMessage = "Model not found. The Gemini model may have been updated.";
+    } else if (msg.includes("404") || msg.toLowerCase().includes("not found")) {
+      userMessage = "Groq model not found. The model name may be outdated.";
       statusCode = 404;
+    } else if (msg.toLowerCase().includes("network") || msg.toLowerCase().includes("fetch")) {
+      userMessage = "Network error reaching Groq API. Please try again.";
+      statusCode = 503;
     }
 
-    res.status(statusCode).json({ error: userMessage });
+    return res.status(statusCode).json({ error: userMessage });
+  }
+}
+
+// Global Express error handler
+app.use((err, req, res, _next) => {
+  console.error("🔥 Express error handler:", err.message);
+  if (!res.headersSent) {
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
-// Handle 404 as JSON
+// 404 for unknown routes
 app.use((req, res) => {
-  res.status(404).json({ error: `Route ${req.originalUrl} not found on this server.` });
+  res.status(404).json({ error: `Route ${req.originalUrl} not found.` });
 });
 
-// START SERVER
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`✅ Server running on http://localhost:${PORT}`);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`✅ Server running on port ${PORT}`);
 });
