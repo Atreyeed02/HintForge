@@ -31,14 +31,24 @@ app.post("/ask-ai", (req, res) => {
   if (!GROQ_KEY || GROQ_KEY.includes("--")) {
     return res.status(500).json({ error: "API key is missing or invalid." });
   }
-  handleRequest(req, res).catch(err => {
+  handleAskAI(req, res).catch(err => {
     console.error("🔥 Uncaught route error:", err.message);
     if (!res.headersSent) res.status(500).json({ error: "Unexpected server error." });
   });
 });
 
-async function handleRequest(req, res) {
-  const { problem, hintLevel } = req.body;
+app.post("/detect-difficulty", (req, res) => {
+  if (!GROQ_KEY || GROQ_KEY.includes("--")) {
+    return res.status(500).json({ error: "API key is missing or invalid." });
+  }
+  handleDetectDifficulty(req, res).catch(err => {
+    console.error("🔥 Uncaught route error:", err.message);
+    if (!res.headersSent) res.status(500).json({ error: "Unexpected server error." });
+  });
+});
+
+async function handleAskAI(req, res) {
+  const { problem, hintLevel, language } = req.body;
 
   if (!problem || !hintLevel) {
     return res.status(400).json({ error: "Missing problem or hintLevel in request body." });
@@ -49,9 +59,9 @@ async function handleRequest(req, res) {
     decodedProblem = decodeURIComponent(escape(Buffer.from(problem, "base64").toString("binary")));
   } catch { }
 
-  console.log(`📥 Level ${hintLevel}: "${decodedProblem.slice(0, 60)}..."`);
+  console.log(`📥 Ask AI Level ${hintLevel}: "${decodedProblem.slice(0, 60)}..."`);
 
-  const prompt = `
+  let prompt = `
 You are HintForge — a strict DSA and technical interview preparation tutor.
 
 STRICT RULES:
@@ -62,19 +72,73 @@ STRICT RULES:
    - Core Computer Science concepts (OOP, OS, DBMS, Computer Networks, etc.)
 
 2. If the input is NOT related to any of the above — for example: general knowledge, politics, entertainment, food, jokes, relationships, or anything non-technical — respond ONLY with this exact message and nothing else:
-   "⚠️ HintForge only helps with DSA problems, coding challenges, and technical interview prep. Please enter a valid technical problem."
+   "⚠️ HintForge only helps with DSA problems, coding challenges, and technical interview prep."
 
 3. Do NOT be helpful for off-topic questions. Do NOT explain. Just return the exact message above.
+`;
 
+  if (hintLevel === 4) {
+    const lang = language || "the most appropriate language";
+    prompt += `
+4. For Level 4, you MUST return your response in EXACTLY this format, using ${lang}:
+  ##DRY_RUN##
+  [step-by-step dry run with a concrete example, variable states, iterations]
+  ##CODE##
+  [clean well-commented paste-ready code in ${lang}, with time and space complexity as comments at the top. NO markdown backticks]
+`;
+  } else {
+    prompt += `
 4. For valid DSA/technical problems, follow these hint levels strictly:
    Level 1 → tiny nudge, 2-3 lines max, no technique name
    Level 2 → deeper hint, name the data structure or algorithm pattern to use
    Level 3 → full approach only, step-by-step, NO code whatsoever
-   Level 4 → full working code + detailed dry run with example + time & space complexity
 
 5. Do NOT repeat content from earlier levels.
+`;
+  }
 
+  prompt += `
 Current Level: ${hintLevel}
+
+Problem:
+${decodedProblem}
+`;
+
+  const maxTokens = hintLevel === 4 ? 2048 : 1024;
+
+  try {
+    const completion = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [{ role: "user", content: prompt }],
+      max_tokens: maxTokens,
+    });
+
+    const text = completion.choices[0].message.content;
+    console.log("✅ AI response:", text?.slice(0, 80));
+    return res.json({ response: text });
+
+  } catch (err) {
+    return handleGroqError(err, res);
+  }
+}
+
+async function handleDetectDifficulty(req, res) {
+  const { problem } = req.body;
+
+  if (!problem) {
+    return res.status(400).json({ error: "Missing problem in request body." });
+  }
+
+  let decodedProblem = problem;
+  try {
+    decodedProblem = decodeURIComponent(escape(Buffer.from(problem, "base64").toString("binary")));
+  } catch { }
+
+  console.log(`📥 Detect Difficulty: "${decodedProblem.slice(0, 60)}..."`);
+
+  const prompt = `
+Analyze the following Data Structures & Algorithms (DSA) problem and classify its difficulty strictly as exactly one word: "Easy", "Medium", or "Hard".
+Do NOT provide any explanations, just the single word.
 
 Problem:
 ${decodedProblem}
@@ -84,32 +148,43 @@ ${decodedProblem}
     const completion = await groq.chat.completions.create({
       model: "llama-3.3-70b-versatile",
       messages: [{ role: "user", content: prompt }],
-      max_tokens: 1024,
+      max_tokens: 10,
+      temperature: 0.1,
     });
 
-    const text = completion.choices[0].message.content;
-    console.log("✅ AI response:", text?.slice(0, 80));
-    return res.json({ response: text });
+    const text = completion.choices[0].message.content.trim();
+    
+    // Ensure the response is exactly one of the three options, or default to Medium if unsure
+    let difficulty = "Medium";
+    if (/easy/i.test(text)) difficulty = "Easy";
+    else if (/hard/i.test(text)) difficulty = "Hard";
+
+    console.log(`✅ Difficulty detected: ${difficulty}`);
+    return res.json({ difficulty });
 
   } catch (err) {
-    console.error("🔥 Groq error:", err.message);
-    const msg = err.message || "";
-    let userMessage = "Groq API error. Please try again.";
-    let statusCode = 500;
-
-    if (msg.includes("429") || msg.toLowerCase().includes("rate limit")) {
-      userMessage = "Rate limit exceeded. Wait a few seconds and try again.";
-      statusCode = 429;
-    } else if (msg.includes("401") || msg.toLowerCase().includes("invalid api key")) {
-      userMessage = "Invalid API key. Check your .env file.";
-      statusCode = 403;
-    } else if (msg.includes("404")) {
-      userMessage = "Groq model not found.";
-      statusCode = 404;
-    }
-
-    return res.status(statusCode).json({ error: userMessage });
+    return handleGroqError(err, res);
   }
+}
+
+function handleGroqError(err, res) {
+  console.error("🔥 Groq error:", err.message);
+  const msg = err.message || "";
+  let userMessage = "Groq API error. Please try again.";
+  let statusCode = 500;
+
+  if (msg.includes("429") || msg.toLowerCase().includes("rate limit")) {
+    userMessage = "Rate limit exceeded. Wait a few seconds and try again.";
+    statusCode = 429;
+  } else if (msg.includes("401") || msg.toLowerCase().includes("invalid api key")) {
+    userMessage = "Invalid API key. Check your .env file.";
+    statusCode = 403;
+  } else if (msg.includes("404")) {
+    userMessage = "Groq model not found.";
+    statusCode = 404;
+  }
+
+  return res.status(statusCode).json({ error: userMessage });
 }
 
 app.use((err, req, res, _next) => {
