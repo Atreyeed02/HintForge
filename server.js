@@ -384,4 +384,4 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Something went wrong in the Forge." });
 });
 
-app.listen(PORT, () => console.log(\`🚀 Forge Cooling Systems online at port \${PORT}\`));
+app.listen(PORT, () => console.log(`🚀 Forge Cooling Systems online at port ${PORT}`));
