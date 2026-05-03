@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
 import Groq from "groq-sdk";
+import fs from "fs";
 
 dotenv.config();
 
@@ -47,18 +48,48 @@ app.post("/detect-difficulty", (req, res) => {
   });
 });
 
-// Auth Routes (Mock for now)
+// Simple File-based User Database
+const USERS_FILE = path.join(__dirname, "users.json");
+
+function getUsers() {
+  if (!fs.existsSync(USERS_FILE)) return [];
+  try {
+    return JSON.parse(fs.readFileSync(USERS_FILE, "utf-8"));
+  } catch { return []; }
+}
+
+function saveUsers(users) {
+  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+}
+
+// Auth Routes
 app.post("/api/auth/login", (req, res) => {
   const { email, password } = req.body;
-  console.log(`🔑 Login attempt: ${email}`);
-  // In a real app, you'd verify against a database here
-  res.json({ success: true, message: "Welcome to the Forge!" });
+  const users = getUsers();
+  const user = users.find(u => u.email === email && u.password === password);
+  
+  if (user) {
+    console.log(`✅ Login success: ${email}`);
+    res.json({ success: true, message: `Welcome back, ${user.name || 'Apprentice'}!` });
+  } else {
+    console.log(`❌ Login failed: ${email}`);
+    res.json({ success: false, error: "Invalid email or password." });
+  }
 });
 
 app.post("/api/auth/signup", (req, res) => {
   const { email, password, name } = req.body;
-  console.log(`📝 Signup attempt: ${email}`);
-  res.json({ success: true, message: "Apprentice registered!" });
+  const users = getUsers();
+  
+  if (users.find(u => u.email === email)) {
+    return res.json({ success: false, error: "Email already forged in our system." });
+  }
+  
+  users.push({ email, password, name });
+  saveUsers(users);
+  
+  console.log(`✨ New Account forged: ${email}`);
+  res.json({ success: true, message: "Account created! You are now an Apprentice of the Forge." });
 });
 
 async function handleAskAI(req, res) {
