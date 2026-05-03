@@ -333,7 +333,7 @@
         });
 
         try {
-            // Show local loader immediately if you want, or just go to global
+            console.log('🚀 Attempting auth at:', url, formData);
             loader.classList.remove('opacity-0', 'pointer-events-none');
             loader.classList.add('opacity-100');
 
@@ -343,23 +343,32 @@
                 body: JSON.stringify(formData)
             });
 
+            console.log('📡 Server responded with status:', response.status);
+            
             const result = await response.json();
+            console.log('📦 Server result:', result);
             
             if (result.success) {
-                // Wait for the animation to finish
+                console.log('✅ Success! Redirecting to app.html...');
                 setTimeout(() => {
                     window.location.href = 'app.html';
-                }, 2500);
+                }, 2000);
             } else {
-                alert(result.error || 'Authentication failed');
+                alert('Forge Error: ' + (result.error || 'Authentication failed'));
                 loader.classList.add('opacity-0', 'pointer-events-none');
                 loader.classList.remove('opacity-100');
             }
         } catch (error) {
-            console.error('Auth error:', error);
-            alert('Server connection error. Please try again.');
-            loader.classList.add('opacity-0', 'pointer-events-none');
-            loader.classList.remove('opacity-100');
+            console.error('❌ Auth error:', error);
+            // Fallback for local testing if server is not reachable
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                console.warn('⚠️ Server not reached. Bypassing login for local development...');
+                setTimeout(() => { window.location.href = 'app.html'; }, 1500);
+            } else {
+                alert('Connection Error: Is the backend server running? Check console for details.');
+                loader.classList.add('opacity-0', 'pointer-events-none');
+                loader.classList.remove('opacity-100');
+            }
         }
         
         return false; // Prevent actual submit
