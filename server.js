@@ -25,18 +25,41 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// Connect to MongoDB
+// --- Debugging logs for startup ---
+console.log("🚀 Starting Forge Backend...");
+console.log("📂 Client URL:", process.env.CLIENT_URL);
+console.log("📂 MongoDB URI length:", process.env.MONGO_URI ? process.env.MONGO_URI.length : 0);
+
+// --- Connect to MongoDB ---
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB connected."))
-  .catch(err => console.error("🔥 MongoDB connection error:", err));
+  .then(() => console.log("✅ MongoDB Connection Successful"))
+  .catch(err => {
+    console.error("🔥 MongoDB Connection Error:", err.message);
+    process.exit(1); // Crash immediately if DB fails
+  });
 
 // --- Middleware ---
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "https://leetcode-ai-helper.vercel.app",
+  "https://leetcode-ai-helper.onrender.com"
+].filter(Boolean);
+
 app.use(cors({
-  origin: process.env.CLIENT_URL,
+  origin: (origin, callback) => {
+    // Allow same-origin requests or allowed origins
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      console.warn(`⚠️ CORS blocked for origin: ${origin}`);
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
+
 app.use(express.json());
 app.use(cookieParser());
 app.use(passport.initialize());
@@ -47,61 +70,78 @@ const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
 };
 
-passport.use(new GoogleStrategy({
-  clientID: process.env.GOOGLE_CLIENT_ID,
-  clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-  callbackURL: "/auth/google/callback"
-}, async (accessToken, refreshToken, profile, done) => {
-  try {
-    let user = await User.findOne({ email: profile.emails[0].value.toLowerCase() });
-    if (!user) {
-      user = await User.create({
-        name: profile.displayName,
-        email: profile.emails[0].value.toLowerCase(),
-        provider: "google",
-        providerId: profile.id,
-        avatar: profile.photos[0]?.value
-      });
+// Google OAuth
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
+  passport.use(new GoogleStrategy({
+    clientID: process.env.GOOGLE_CLIENT_ID,
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+    callbackURL: "/auth/google/callback"
+  }, async (accessToken, refreshToken, profile, done) => {
+    try {
+      console.log("🌐 Google profile received:", profile.emails[0].value);
+      let user = await User.findOne({ email: profile.emails[0].value.toLowerCase() });
+      if (!user) {
+        user = await User.create({
+          name: profile.displayName,
+          email: profile.emails[0].value.toLowerCase(),
+          provider: "google",
+          providerId: profile.id,
+          avatar: profile.photos[0]?.value
+        });
+      }
+      return done(null, user);
+    } catch (err) {
+      console.error("🔥 Google OAuth Error:", err.message);
+      return done(err, null);
     }
-    return done(null, user);
-  } catch (err) {
-    return done(err, null);
-  }
-}));
+  }));
+}
 
-passport.use(new GitHubStrategy({
-  clientID: process.env.GITHUB_CLIENT_ID,
-  clientSecret: process.env.GITHUB_CLIENT_SECRET,
-  callbackURL: "/auth/github/callback",
-  scope: ["user:email"]
-}, async (accessToken, refreshToken, profile, done) => {
-  try {
-    const email = profile.emails?.[0]?.value || `${profile.username}@github.com`;
-    let user = await User.findOne({ email: email.toLowerCase() });
-    if (!user) {
-      user = await User.create({
-        name: profile.displayName || profile.username,
-        email: email.toLowerCase(),
-        provider: "github",
-        providerId: profile.id,
-        avatar: profile.photos?.[0]?.value
-      });
+// GitHub OAuth
+if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
+  passport.use(new GitHubStrategy({
+    clientID: process.env.GITHUB_CLIENT_ID,
+    clientSecret: process.env.GITHUB_CLIENT_SECRET,
+    callbackURL: "/auth/github/callback",
+    scope: ["user:email"]
+  }, async (accessToken, refreshToken, profile, done) => {
+    try {
+      const email = profile.emails?.[0]?.value || `${profile.username}@github.com`;
+      console.log("🌐 GitHub profile received:", email);
+      let user = await User.findOne({ email: email.toLowerCase() });
+      if (!user) {
+        user = await User.create({
+          name: profile.displayName || profile.username,
+          email: email.toLowerCase(),
+          provider: "github",
+          providerId: profile.id,
+          avatar: profile.photos?.[0]?.value
+        });
+      }
+      return done(null, user);
+    } catch (err) {
+      console.error("🔥 GitHub OAuth Error:", err.message);
+      return done(err, null);
     }
-    return done(null, user);
-  } catch (err) {
-    return done(err, null);
-  }
-}));
+  }));
+}
 
 // --- Auth Routes ---
 
 app.post("/auth/register", async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    if (!name || !email || !password) return res.status(400).json({ error: "All fields are required." });
+    console.log(`📝 Registration attempt: ${email}`);
+
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: "Missing name, email, or password." });
+    }
 
     const existingUser = await User.findOne({ email: email.toLowerCase() });
-    if (existingUser) return res.status(409).json({ error: "Email already registered." });
+    if (existingUser) {
+      console.log("⚠️ Email already registered:", email);
+      return res.status(409).json({ error: "Email already registered." });
+    }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const user = await User.create({
@@ -110,36 +150,50 @@ app.post("/auth/register", async (req, res) => {
       password: hashedPassword
     });
 
+    console.log("✨ User created successfully:", email);
     const token = generateToken(user._id);
     res.status(201).json({
       token,
       user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar, streak: user.streak, problemsSolved: user.problemsSolved }
     });
   } catch (err) {
-    console.error("🔥 Register error:", err.message);
-    res.status(500).json({ error: "Registration failed." });
+    console.error("🔥 Registration Error:", err.message);
+    res.status(500).json({ error: "Registration failed. Internal server error." });
   }
 });
 
 app.post("/auth/login", async (req, res) => {
   try {
     const { email, password } = req.body;
+    console.log(`🔑 Login attempt: ${email}`);
+
+    if (!email || !password) return res.status(400).json({ error: "Email and password required." });
+
     const user = await User.findOne({ email: email.toLowerCase() });
-    
-    if (!user) return res.status(401).json({ error: "Invalid credentials." });
-    if (user.provider !== "local") return res.status(401).json({ error: `Please log in with ${user.provider.charAt(0).toUpperCase() + user.provider.slice(1)}.` });
+    if (!user) {
+      console.log("⚠️ User not found:", email);
+      return res.status(401).json({ error: "Invalid credentials." });
+    }
+
+    if (user.provider !== "local") {
+      return res.status(401).json({ error: `Please log in with ${user.provider.charAt(0).toUpperCase() + user.provider.slice(1)}.` });
+    }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(401).json({ error: "Invalid credentials." });
+    if (!isMatch) {
+      console.log("⚠️ Password mismatch for:", email);
+      return res.status(401).json({ error: "Invalid credentials." });
+    }
 
+    console.log("✅ Login successful:", email);
     const token = generateToken(user._id);
     res.json({
       token,
       user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar, streak: user.streak, problemsSolved: user.problemsSolved }
     });
   } catch (err) {
-    console.error("🔥 Login error:", err.message);
-    res.status(500).json({ error: "Login failed." });
+    console.error("🔥 Login Error:", err.message);
+    res.status(500).json({ error: "Login failed. Internal server error." });
   }
 });
 
@@ -159,15 +213,17 @@ app.get("/auth/github/callback", passport.authenticate("github", { session: fals
 app.get("/auth/me", requireAuth, async (req, res) => {
   try {
     const user = await User.findById(req.userId).select("-password");
+    if (!user) return res.status(404).json({ error: "User not found." });
     res.json(user);
   } catch (err) {
-    res.status(500).json({ error: "Could not fetch user profile." });
+    res.status(500).json({ error: "Profile fetch failed." });
   }
 });
 
 app.post("/auth/forgot-password", async (req, res) => {
   try {
     const { email } = req.body;
+    console.log(`✉️ Forgot password request for: ${email}`);
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) return res.json({ message: "If that email exists, a reset link was sent." });
 
@@ -175,14 +231,14 @@ app.post("/auth/forgot-password", async (req, res) => {
     const hashedToken = crypto.createHash("sha256").update(rawToken).digest("hex");
     
     user.resetToken = hashedToken;
-    user.resetTokenExpiry = Date.now() + 3600000; // 1 hour
+    user.resetTokenExpiry = Date.now() + 3600000;
     await user.save();
 
     await sendResetEmail(email, rawToken);
     res.json({ message: "If that email exists, a reset link was sent." });
   } catch (err) {
-    console.error("🔥 Forgot password error:", err.message);
-    res.status(500).json({ error: "Internal error." });
+    console.error("🔥 Forgot Password Error:", err.message);
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
@@ -205,8 +261,8 @@ app.post("/auth/reset-password", async (req, res) => {
 
     res.json({ message: "Password reset successful. Please log in." });
   } catch (err) {
-    console.error("🔥 Reset password error:", err.message);
-    res.status(500).json({ error: "Internal error." });
+    console.error("🔥 Reset Password Error:", err.message);
+    res.status(500).json({ error: "Internal server error." });
   }
 });
 
@@ -228,9 +284,10 @@ app.post("/auth/increment-solved", requireAuth, async (req, res) => {
 
     user.lastSolvedDate = new Date();
     await user.save();
+    console.log(`📈 Stats updated for ${user.email}. New streak: ${user.streak}`);
     res.json({ streak: user.streak, problemsSolved: user.problemsSolved, solvedToday: user.solvedToday });
   } catch (err) {
-    console.error("🔥 Increment error:", err.message);
+    console.error("🔥 Stats Update Error:", err.message);
     res.status(500).json({ error: "Could not update stats." });
   }
 });
@@ -242,6 +299,8 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 app.post("/ask-ai", async (req, res) => {
   try {
     const { problem, hintLevel, language } = req.body;
+    console.log(`🤖 AI Request: Level ${hintLevel} in ${language}`);
+    
     let decodedProblem = "";
     try {
       decodedProblem = Buffer.from(problem, "base64").toString("utf-8");
@@ -275,7 +334,7 @@ app.post("/ask-ai", async (req, res) => {
 
     res.json({ response: completion.choices[0].message.content });
   } catch (err) {
-    console.error("🔥 AI error:", err.message);
+    console.error("🔥 AI Forge Error:", err.message);
     res.status(500).json({ error: "AI Forge is currently cooling down. Try again later." });
   }
 });
@@ -291,8 +350,10 @@ app.post("/detect-difficulty", async (req, res) => {
     });
 
     const difficulty = completion.choices[0].message.content.trim().replace(/[^a-zA-Z]/g, "");
+    console.log(`📊 Detected difficulty: ${difficulty}`);
     res.json({ difficulty });
   } catch (err) {
+    console.error("🔥 Difficulty Detection Error:", err.message);
     res.status(500).json({ error: "Failed to detect difficulty." });
   }
 });
@@ -302,8 +363,10 @@ app.post("/detect-difficulty", async (req, res) => {
 app.use((req, res) => res.status(404).json({ error: "Route not found." }));
 
 app.use((err, req, res, next) => {
-  console.error("🔥 Global error:", err.stack);
-  res.status(500).json({ error: "Internal server error." });
+  console.error("🔥 Global Error Handler:", err.stack);
+  if (!res.headersSent) {
+    res.status(500).json({ error: "Internal server error." });
+  }
 });
 
 app.listen(PORT, () => console.log(`🚀 Forge cooling systems online at port ${PORT}`));
