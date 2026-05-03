@@ -181,7 +181,7 @@
 <span class="absolute bg-[#0e1320] px-4 font-label-caps text-slate-600">OR</span>
 </div>
 <!-- Auth Form -->
-<form class="space-y-6" onsubmit="return showLoading(this)">
+<form class="space-y-6" onsubmit="return showLoading(event, this)">
 <div class="space-y-2">
 <label class="font-label-caps text-slate-400 ml-1">Email Address</label>
 <div class="relative group">
@@ -225,7 +225,7 @@
 <span class="absolute bg-[#0e1320] px-4 font-label-caps text-slate-600">OR</span>
 </div>
 <!-- Sign Up Form -->
-<form class="space-y-4" onsubmit="return showLoading(this)">
+<form class="space-y-4" onsubmit="return showLoading(event, this)">
 <div class="space-y-1">
 <label class="font-label-caps text-slate-400 ml-1 text-[10px]">Full Name</label>
 <div class="relative group">
@@ -316,7 +316,8 @@
         }
     }
 
-    async function showLoading(form) {
+    async function showLoading(event, form) {
+        if (event) event.preventDefault();
         const loader = document.getElementById('global-loader');
         const isSignup = document.getElementById('signup-content').classList.contains('active');
         const url = isSignup ? '/api/auth/signup' : '/api/auth/login';
