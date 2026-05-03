@@ -169,15 +169,27 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  const TOKEN = localStorage.getItem("forge_token");
+  const USER = JSON.parse(localStorage.getItem("forge_user") || "{}");
+
+  // Update UI with user info
+  if (USER.name) {
+    const brandSpan = document.querySelector(".text-2xl.font-black");
+    if (brandSpan) brandSpan.textContent = `Forge | ${USER.name.split(' ')[0]}`;
+  }
+
   async function detectDifficulty(problem) {
     try {
       difficultyBadge.classList.remove("hidden");
       difficultyBadge.textContent = "Detecting...";
       difficultyBadge.className = "px-3 py-1 rounded-full border border-slate-500/30 text-slate-500 text-[10px] font-bold uppercase tracking-tighter";
       
-      const res = await fetch(\`\${BACKEND_URL}/detect-difficulty\`, {
+      const res = await fetch(`${BACKEND_URL}/detect-difficulty`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${TOKEN}`
+        },
         body: JSON.stringify({ problem: btoa(unescape(encodeURIComponent(problem))) })
       });
       
@@ -215,18 +227,21 @@ document.addEventListener("DOMContentLoaded", () => {
       statusTitle.textContent = levelConfig[level].title;
       statusIcon.textContent = levelConfig[level].icon;
       statusDesc.textContent = "Forging logic... please wait.";
-      statusIconContainer.className = \`w-20 h-20 rounded-full border-4 \${levelConfig[level].borderColor} flex items-center justify-center mb-4 relative\`;
-      statusIcon.className = \`material-symbols-outlined text-4xl \${levelConfig[level].color} animate-pulse\`;
+      statusIconContainer.className = `w-20 h-20 rounded-full border-4 ${levelConfig[level].borderColor} flex items-center justify-center mb-4 relative`;
+      statusIcon.className = `material-symbols-outlined text-4xl ${levelConfig[level].color} animate-pulse`;
     } else {
       level4Panel.classList.remove("hidden");
-      dryRunContent.innerHTML = "<p class='animate-pulse'>Generating Dry Run...</p>";
-      codeContent.innerHTML = "<span class='animate-pulse'>Writing optimal code...</span>";
+      dryRunContent.innerHTML = "<p class='animate-pulse text-sky-400'>Generating Dry Run...</p>";
+      codeContent.innerHTML = "<span class='animate-pulse text-violet-400'>Writing optimal code...</span>";
     }
 
     try {
-      const res = await fetch(\`\${BACKEND_URL}/ask-ai\`, {
+      const res = await fetch(`${BACKEND_URL}/ask-ai`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${TOKEN}`
+        },
         body: JSON.stringify({
           problem: btoa(unescape(encodeURIComponent(problem))),
           hintLevel: level,
@@ -241,6 +256,9 @@ document.addEventListener("DOMContentLoaded", () => {
         statusIcon.classList.remove("animate-pulse");
         typeWriter(statusDesc, data.response);
       } else {
+        // Success at Level 4 - Increment Solved Stats
+        incrementSolvedStats();
+
         // Parse ##DRY_RUN## and ##CODE##
         const rawText = data.response;
         let dryRunText = "Could not parse Dry Run";
@@ -254,32 +272,48 @@ document.addEventListener("DOMContentLoaded", () => {
             codeText = codeSplit[1].trim();
           }
         } else {
-          // Fallback if model fails strict formatting
           const codeSplit = rawText.split("##CODE##");
           if (codeSplit.length > 1) {
              dryRunText = codeSplit[0].trim();
              codeText = codeSplit[1].trim();
           } else {
-             dryRunText = "Formatting error. Raw Output:\\n" + rawText;
+             dryRunText = "Formatting error. Raw Output:\n" + rawText;
           }
         }
 
-        // Format Dry Run as simple HTML paragraphs
-        dryRunContent.innerHTML = dryRunText.split("\\n").map(line => \`<p>\${line}</p>\`).join("");
+        dryRunContent.innerHTML = dryRunText.split("\n").map(line => `<p>${line}</p>`).join("");
         codeContent.textContent = codeText;
       }
 
     } catch (err) {
       console.error(err);
       if (level < 4) {
-        statusDesc.textContent = \`Error: \${err.message}\`;
+        statusDesc.textContent = `Error: ${err.message}`;
         statusIcon.classList.remove("animate-pulse");
       } else {
-        dryRunContent.innerHTML = \`<p class="text-error">Error: \${err.message}</p>\`;
+        dryRunContent.innerHTML = `<p class="text-error">Error: ${err.message}</p>`;
         codeContent.textContent = "Error loading code.";
       }
     } finally {
       isFetching = false;
+    }
+  }
+
+  async function incrementSolvedStats() {
+    try {
+      const res = await fetch(`${BACKEND_URL}/auth/increment-solved`, {
+        method: "POST",
+        headers: { 
+          "Authorization": `Bearer ${TOKEN}`
+        }
+      });
+      if (res.ok) {
+        const stats = await res.json();
+        console.log("📈 Stats updated:", stats);
+        // Optionally update streak UI here if elements exist
+      }
+    } catch (err) {
+      console.error("🔥 Failed to update stats:", err);
     }
   }
 

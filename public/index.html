@@ -320,7 +320,7 @@
         if (event) event.preventDefault();
         const loader = document.getElementById('global-loader');
         const isSignup = document.getElementById('signup-content').classList.contains('active');
-        const url = isSignup ? '/api/auth/signup' : '/api/auth/login';
+        const url = isSignup ? '/auth/register' : '/auth/login';
         
         // Gather data
         const formData = {};
@@ -333,7 +333,7 @@
         });
 
         try {
-            console.log('🚀 Attempting auth at:', url, formData);
+            console.log('🚀 Attempting auth at:', url);
             loader.classList.remove('opacity-0', 'pointer-events-none');
             loader.classList.add('opacity-100');
 
@@ -343,14 +343,15 @@
                 body: JSON.stringify(formData)
             });
 
-            console.log('📡 Server responded with status:', response.status);
-            
             const result = await response.json();
             console.log('📦 Server result:', result);
             
-            if (result.success) {
+            if (response.ok && result.token) {
                 console.log('✅ Success! Saving session and redirecting...');
+                localStorage.setItem('forge_token', result.token);
+                localStorage.setItem('forge_user', JSON.stringify(result.user));
                 localStorage.setItem('forge_authenticated', 'true');
+                
                 setTimeout(() => {
                     window.location.href = '/app.html';
                 }, 2000);
@@ -361,17 +362,11 @@
             }
         } catch (error) {
             console.error('❌ Auth error:', error);
-            // Fallback for local testing if server is not reachable
-            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-                console.warn('⚠️ Server not reached. Bypassing login for local development...');
-                setTimeout(() => { window.location.href = 'app.html'; }, 1500);
-            } else {
-                alert('Connection Error: Is the backend server running? Check console for details.');
-                loader.classList.add('opacity-0', 'pointer-events-none');
-                loader.classList.remove('opacity-100');
-            }
+            alert('Connection Error: Is the backend server running? Check console for details.');
+            loader.classList.add('opacity-0', 'pointer-events-none');
+            loader.classList.remove('opacity-100');
         }
         
-        return false; // Prevent actual submit
+        return false;
     }
 </script></body></html>
