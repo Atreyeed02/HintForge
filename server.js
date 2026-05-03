@@ -47,6 +47,20 @@ app.post("/detect-difficulty", (req, res) => {
   });
 });
 
+// Auth Routes (Mock for now)
+app.post("/api/auth/login", (req, res) => {
+  const { email, password } = req.body;
+  console.log(`🔑 Login attempt: ${email}`);
+  // In a real app, you'd verify against a database here
+  res.json({ success: true, message: "Welcome to the Forge!" });
+});
+
+app.post("/api/auth/signup", (req, res) => {
+  const { email, password, name } = req.body;
+  console.log(`📝 Signup attempt: ${email}`);
+  res.json({ success: true, message: "Apprentice registered!" });
+});
+
 async function handleAskAI(req, res) {
   const { problem, hintLevel, language } = req.body;
 

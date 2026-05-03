@@ -316,15 +316,50 @@
         }
     }
 
-    function showLoading(form) {
+    async function showLoading(form) {
         const loader = document.getElementById('global-loader');
-        loader.classList.remove('opacity-0', 'pointer-events-none');
-        loader.classList.add('opacity-100');
+        const isSignup = document.getElementById('signup-content').classList.contains('active');
+        const url = isSignup ? '/api/auth/signup' : '/api/auth/login';
         
-        // Redirect after animation
-        setTimeout(() => {
-            window.location.href = 'app.html';
-        }, 2500); // Slightly longer for the premium feel
+        // Gather data
+        const formData = {};
+        const inputs = form.querySelectorAll('input');
+        inputs.forEach(input => {
+            const type = input.getAttribute('type');
+            if (type === 'email') formData.email = input.value;
+            if (type === 'password') formData.password = input.value;
+            if (type === 'text') formData.name = input.value;
+        });
+
+        try {
+            // Show local loader immediately if you want, or just go to global
+            loader.classList.remove('opacity-0', 'pointer-events-none');
+            loader.classList.add('opacity-100');
+
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+
+            const result = await response.json();
+            
+            if (result.success) {
+                // Wait for the animation to finish
+                setTimeout(() => {
+                    window.location.href = 'app.html';
+                }, 2500);
+            } else {
+                alert(result.error || 'Authentication failed');
+                loader.classList.add('opacity-0', 'pointer-events-none');
+                loader.classList.remove('opacity-100');
+            }
+        } catch (error) {
+            console.error('Auth error:', error);
+            alert('Server connection error. Please try again.');
+            loader.classList.add('opacity-0', 'pointer-events-none');
+            loader.classList.remove('opacity-100');
+        }
         
         return false; // Prevent actual submit
     }
