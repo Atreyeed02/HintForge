@@ -1,43 +1,62 @@
 document.addEventListener("DOMContentLoaded", () => {
-  let currentLevel = 1;
-  let lastSuccessLevel = 0;
+  let currentLevel = 0;
   let isFetching = false;
+  let selectedLanguage = "C++";
+  let lastProblemText = "";
 
   // DOM refs
-  const askBtn       = document.getElementById("askBtn");
-  const clearBtn     = document.getElementById("clearBtn");
-  const nextHintBtn  = document.getElementById("nextHintBtn");
   const problemInput = document.getElementById("problemInput");
+  const clearBtn = document.getElementById("clearBtn");
+  const startSolvingBtn = document.getElementById("startSolvingBtn");
+  const difficultyBadge = document.getElementById("difficultyBadge");
+  const historyBadge = document.getElementById("historyBadge");
 
-  const hintText       = document.getElementById("hintText");
-  const approachText   = document.getElementById("approachText");
-  const complexityText = document.getElementById("complexityText");
+  // Status Panel (Levels 1-3)
+  const statusPanel = document.getElementById("statusPanel");
+  const statusIcon = document.getElementById("statusIcon");
+  const statusTitle = document.getElementById("statusTitle");
+  const statusDesc = document.getElementById("statusDesc");
+  const statusIconContainer = document.getElementById("statusIconContainer");
 
-  const hintCard     = document.getElementById("hintCard");
-  const approachCard = document.getElementById("approachCard");
-  const answerCard   = document.getElementById("answerCard");
+  // Level 4 Panel
+  const level4Panel = document.getElementById("level4Panel");
+  const dryRunContent = document.getElementById("dryRunContent");
+  const codeContent = document.getElementById("codeContent");
+  const langButtons = document.querySelectorAll(".lang-btn");
 
-  const hintBadge    = document.getElementById("hintBadge");
+  // Steppers (Desktop)
+  const stepBtns = [
+    document.getElementById("step1Btn"),
+    document.getElementById("step2Btn"),
+    document.getElementById("step3Btn"),
+    document.getElementById("step4Btn")
+  ];
 
-  const loader       = document.getElementById("loader");
-  const errorBanner  = document.getElementById("errorBanner");
-  const errorText    = document.getElementById("errorText");
-  const results      = document.getElementById("results");
-  const resultStep   = document.getElementById("resultStep");
+  // Steppers (Mobile)
+  const mobileStepBtns = [
+    document.getElementById("mobileStep1Btn"),
+    document.getElementById("mobileStep2Btn"),
+    document.getElementById("mobileStep3Btn"),
+    document.getElementById("mobileStep4Btn")
+  ];
 
-  const levelNodes   = document.querySelectorAll(".level-node");
-  const levelConnectors = document.querySelectorAll(".level-connector");
+  // Side Nav (Desktop)
+  const sideNavBtns = [
+    document.getElementById("sideNavStep1"),
+    document.getElementById("sideNavStep2"),
+    document.getElementById("sideNavStep3"),
+    document.getElementById("sideNavStep4")
+  ];
 
-  // Level config
+  // Config
   const levelConfig = {
-    1: { color: "var(--l1)", emoji: "💡", label: "Hint",      nextBtn: "Next Hint →",    nextIcon: "→" },
-    2: { color: "var(--l2)", emoji: "🔍", label: "Deep Hint", nextBtn: "Get Approach →", nextIcon: "→" },
-    3: { color: "var(--l3)", emoji: "🧠", label: "Approach",  nextBtn: "Show Answer ⚡",  nextIcon: "⚡" },
-    4: { color: "var(--l4)", emoji: "🔥", label: "Answer",    nextBtn: "Start Over ↺",   nextIcon: "↺" },
+    1: { color: "text-sky-400", borderColor: "border-sky-400/20", icon: "lightbulb", title: "Level 1: Hint" },
+    2: { color: "text-violet-400", borderColor: "border-violet-400/20", icon: "search", title: "Level 2: Deep Hint" },
+    3: { color: "text-tertiary", borderColor: "border-tertiary/20", icon: "psychology", title: "Level 3: Approach" },
+    4: { color: "text-error", borderColor: "border-error/20", icon: "gavel", title: "Level 4: Solution Blueprint" },
   };
 
-  // BACKEND URL — update this to your Render URL
-  const BACKEND_URL = "https://leetcode-ai-helper.onrender.com";
+  const BACKEND_URL = ""; // Relative if served by the same express server
 
   // Clear
   clearBtn.addEventListener("click", () => {
@@ -46,88 +65,225 @@ document.addEventListener("DOMContentLoaded", () => {
     resetAll();
   });
 
-  // Start
-  askBtn.addEventListener("click", async () => {
-    if (isFetching) return;
-    currentLevel = 1;
-    lastSuccessLevel = 0;
-    await fetchHint();
+  // Start Solving
+  startSolvingBtn.addEventListener("click", async () => {
+    const problem = problemInput.value.trim();
+    if (!problem) return alert("Please paste a problem first.");
+    
+    if (problem !== lastProblemText) {
+      lastProblemText = problem;
+      await detectDifficulty(problem);
+    }
+    
+    // Automatically trigger level 1
+    triggerLevel(1);
   });
 
-  // Next
-  nextHintBtn.addEventListener("click", async () => {
-    if (isFetching) return;
-    if (currentLevel < 4) {
-      currentLevel++;
-      await fetchHint();
-    } else {
-      resetAll();
-    }
+  // Language Selection
+  langButtons.forEach(btn => {
+    btn.addEventListener("click", () => {
+      langButtons.forEach(b => {
+        b.classList.remove("bg-violet-500", "text-white");
+        b.classList.add("bg-surface-container-highest", "text-slate-400");
+      });
+      btn.classList.add("bg-violet-500", "text-white");
+      btn.classList.remove("bg-surface-container-highest", "text-slate-400");
+      selectedLanguage = btn.dataset.lang;
+      
+      // If we are already on level 4, re-fetch with new language
+      if (currentLevel === 4) {
+        triggerLevel(4);
+      }
+    });
   });
+
+  // Step triggers
+  function attachStepTriggers(btnArray) {
+    btnArray.forEach((btn, index) => {
+      if(btn) {
+        btn.addEventListener("click", () => {
+          if (!problemInput.value.trim()) return alert("Please paste a problem first.");
+          triggerLevel(index + 1);
+        });
+      }
+    });
+  }
+  attachStepTriggers(stepBtns);
+  attachStepTriggers(mobileStepBtns);
+  attachStepTriggers(sideNavBtns);
 
   function resetAll() {
-    currentLevel = 1;
-    lastSuccessLevel = 0;
-    results.classList.add("hidden");
-    errorBanner.classList.add("hidden");
-    hintText.textContent = "";
-    approachText.textContent = "";
-    complexityText.textContent = "";
-    updateLevelTrack(0);
+    currentLevel = 0;
+    lastProblemText = "";
+    level4Panel.classList.add("hidden");
+    difficultyBadge.classList.add("hidden");
+    
+    statusTitle.textContent = "Ready to Forge";
+    statusDesc.textContent = "Provide a problem to generate your first conceptual hint.";
+    statusIcon.textContent = "lightbulb";
+    
+    updateStepperUI(0);
   }
 
-  // Update level track UI
-  function updateLevelTrack(activeLevel) {
-    levelNodes.forEach(node => {
-      const n = parseInt(node.dataset.level);
-      node.classList.remove("active", "completed");
-      if (n === activeLevel)       node.classList.add("active");
-      else if (n < activeLevel)    node.classList.add("completed");
+  function updateStepperUI(level) {
+    // Top Stepper
+    stepBtns.forEach((btn, i) => {
+      if (!btn) return;
+      const n = i + 1;
+      const numDiv = btn.querySelector("div");
+      const textSpan = btn.querySelector("span:last-child");
+      
+      if (n <= level) {
+        btn.classList.remove("opacity-40");
+        numDiv.classList.replace("bg-surface-container-highest", "bg-primary-container");
+        numDiv.classList.replace("text-on-surface", "text-on-primary-container");
+        textSpan.classList.add("text-primary-container");
+      } else {
+        btn.classList.add("opacity-40");
+        numDiv.classList.replace("bg-primary-container", "bg-surface-container-highest");
+        numDiv.classList.replace("text-on-primary-container", "text-on-surface");
+        textSpan.classList.remove("text-primary-container");
+      }
     });
 
-    levelConnectors.forEach((conn, i) => {
-      conn.classList.toggle("filled", i + 1 < activeLevel);
+    // Side Nav (Desktop)
+    sideNavBtns.forEach((btn, i) => {
+      if (!btn) return;
+      const n = i + 1;
+      if (n === level) {
+        btn.className = \`side-nav-item bg-sky-500/20 text-sky-400 border-r-4 border-sky-400 flex items-center p-4 gap-4 transition-all cursor-pointer\`;
+      } else {
+        btn.className = \`side-nav-item text-slate-500 flex items-center p-4 gap-4 hover:bg-white/5 transition-all cursor-pointer\`;
+      }
+    });
+
+    // Mobile Bottom Nav
+    mobileStepBtns.forEach((btn, i) => {
+      if (!btn) return;
+      const n = i + 1;
+      if (n === level) {
+        btn.className = \`mobile-step-item flex flex-col items-center text-sky-400\`;
+      } else {
+        btn.className = \`mobile-step-item flex flex-col items-center text-slate-500\`;
+      }
     });
   }
 
-  // Show level-specific card
-  function showResultCard(level) {
-    hintCard.style.display     = "none";
-    approachCard.style.display = "none";
-    answerCard.style.display   = "none";
+  async function detectDifficulty(problem) {
+    try {
+      difficultyBadge.classList.remove("hidden");
+      difficultyBadge.textContent = "Detecting...";
+      difficultyBadge.className = "px-3 py-1 rounded-full border border-slate-500/30 text-slate-500 text-[10px] font-bold uppercase tracking-tighter";
+      
+      const res = await fetch(\`\${BACKEND_URL}/detect-difficulty\`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problem: btoa(unescape(encodeURIComponent(problem))) })
+      });
+      
+      if (!res.ok) throw new Error("Failed to detect difficulty");
+      const data = await res.json();
+      
+      difficultyBadge.textContent = data.difficulty;
+      difficultyBadge.className = "px-3 py-1 rounded-full border text-[10px] font-bold uppercase tracking-tighter ";
+      
+      if (data.difficulty === "Easy") {
+        difficultyBadge.classList.add("border-sky-400", "text-sky-400", "bg-sky-400/10");
+      } else if (data.difficulty === "Medium") {
+        difficultyBadge.classList.add("border-orange-400", "text-orange-400", "bg-orange-400/10");
+      } else {
+        difficultyBadge.classList.add("border-error", "text-error", "bg-error/10");
+      }
+      
+    } catch (err) {
+      console.error(err);
+      difficultyBadge.classList.add("hidden");
+    }
+  }
 
-    if (level <= 2) {
-      hintCard.style.display = "block";
-      // Update hint card to level 2 theme when on level 2
-      hintCard.dataset.level = level;
-      hintBadge.querySelector(".badge-emoji").textContent = levelConfig[level].emoji;
-      hintBadge.querySelector(".badge-label").textContent = levelConfig[level].label;
-      resultStep.textContent = `Step ${level} of 4`;
-    } else if (level === 3) {
-      approachCard.style.display = "block";
+  async function triggerLevel(level) {
+    if (isFetching) return;
+    const problem = problemInput.value.trim();
+    if (!problem) return;
+
+    currentLevel = level;
+    isFetching = true;
+    updateStepperUI(level);
+
+    if (level < 4) {
+      level4Panel.classList.add("hidden");
+      statusTitle.textContent = levelConfig[level].title;
+      statusIcon.textContent = levelConfig[level].icon;
+      statusDesc.textContent = "Forging logic... please wait.";
+      statusIconContainer.className = \`w-20 h-20 rounded-full border-4 \${levelConfig[level].borderColor} flex items-center justify-center mb-4 relative\`;
+      statusIcon.className = \`material-symbols-outlined text-4xl \${levelConfig[level].color} animate-pulse\`;
     } else {
-      answerCard.style.display = "block";
+      level4Panel.classList.remove("hidden");
+      dryRunContent.innerHTML = "<p class='animate-pulse'>Generating Dry Run...</p>";
+      codeContent.innerHTML = "<span class='animate-pulse'>Writing optimal code...</span>";
     }
 
-    // Update next button color
-    const cfg = levelConfig[level];
-    nextHintBtn.style.setProperty("--next-color", cfg.color);
+    try {
+      const res = await fetch(\`\${BACKEND_URL}/ask-ai\`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          problem: btoa(unescape(encodeURIComponent(problem))),
+          hintLevel: level,
+          language: selectedLanguage
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+
+      if (level < 4) {
+        statusIcon.classList.remove("animate-pulse");
+        typeWriter(statusDesc, data.response);
+      } else {
+        // Parse ##DRY_RUN## and ##CODE##
+        const rawText = data.response;
+        let dryRunText = "Could not parse Dry Run";
+        let codeText = "Could not parse Code";
+
+        const dryRunSplit = rawText.split("##DRY_RUN##");
+        if (dryRunSplit.length > 1) {
+          const codeSplit = dryRunSplit[1].split("##CODE##");
+          dryRunText = codeSplit[0].trim();
+          if (codeSplit.length > 1) {
+            codeText = codeSplit[1].trim();
+          }
+        } else {
+          // Fallback if model fails strict formatting
+          const codeSplit = rawText.split("##CODE##");
+          if (codeSplit.length > 1) {
+             dryRunText = codeSplit[0].trim();
+             codeText = codeSplit[1].trim();
+          } else {
+             dryRunText = "Formatting error. Raw Output:\\n" + rawText;
+          }
+        }
+
+        // Format Dry Run as simple HTML paragraphs
+        dryRunContent.innerHTML = dryRunText.split("\\n").map(line => \`<p>\${line}</p>\`).join("");
+        codeContent.textContent = codeText;
+      }
+
+    } catch (err) {
+      console.error(err);
+      if (level < 4) {
+        statusDesc.textContent = \`Error: \${err.message}\`;
+        statusIcon.classList.remove("animate-pulse");
+      } else {
+        dryRunContent.innerHTML = \`<p class="text-error">Error: \${err.message}</p>\`;
+        codeContent.textContent = "Error loading code.";
+      }
+    } finally {
+      isFetching = false;
+    }
   }
 
-  // Update next button text
-  function updateNextBtn(level) {
-    const labels = {
-      1: { text: "Next Hint", icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>` },
-      2: { text: "Get Approach", icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>` },
-      3: { text: "Show Full Answer", icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>` },
-      4: { text: "Start Over", icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>` },
-    };
-    const l = labels[level];
-    nextHintBtn.innerHTML = `${l.text} ${l.icon}`;
-  }
-
-  // Typewriter
-  function typeWriter(element, text, speed = 10) {
+  function typeWriter(element, text, speed = 15) {
     element.textContent = "";
     let i = 0;
     function tick() {
@@ -137,103 +293,5 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
     tick();
-  }
-
-  // Main fetch
-  async function fetchHint() {
-    const problem = problemInput.value.trim();
-    if (!problem) {
-      showError("Please enter a problem statement first.");
-      problemInput.focus();
-      return;
-    }
-
-    isFetching = true;
-    askBtn.disabled = true;
-    nextHintBtn.disabled = true;
-
-    loader.classList.remove("hidden");
-    errorBanner.classList.add("hidden");
-
-    hintCard.style.display = "none";
-    approachCard.style.display = "none";
-    answerCard.style.display = "none";
-
-    updateLevelTrack(currentLevel);
-
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 60000);
-
-      const res = await fetch(`${BACKEND_URL}/ask-ai`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          problem: btoa(unescape(encodeURIComponent(problem))),
-          hintLevel: Number(currentLevel)
-        }),
-        signal: controller.signal
-      });
-
-      clearTimeout(timeoutId);
-
-      const contentType = res.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        const text = await res.text();
-        console.error("Non-JSON response:", text);
-        throw new Error("The firewall or proxy returned an invalid response.");
-      }
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Request failed");
-
-      lastSuccessLevel = currentLevel;
-      results.classList.remove("hidden");
-
-      hintText.textContent = "";
-      approachText.textContent = "";
-      complexityText.textContent = "";
-
-      showResultCard(currentLevel);
-      updateNextBtn(currentLevel);
-
-      if (currentLevel <= 2)       typeWriter(hintText, data.response);
-      else if (currentLevel === 3) typeWriter(approachText, data.response);
-      else                         typeWriter(complexityText, data.response);
-
-      results.scrollIntoView({ behavior: "smooth", block: "nearest" });
-
-    } catch (err) {
-      console.error("Error:", err);
-
-      if (lastSuccessLevel > 0) {
-        currentLevel = lastSuccessLevel;
-        updateLevelTrack(currentLevel);
-        showResultCard(currentLevel);
-      } else {
-        results.classList.add("hidden");
-        currentLevel = 1;
-        updateLevelTrack(0);
-      }
-
-      if (err.name === "AbortError") {
-        showError("Request timed out. The AI took too long — please try again.");
-      } else if (err.message?.includes("Failed to fetch")) {
-        showError("Cannot connect to the server. Make sure the server is running.");
-      } else {
-        showError(err.message || "Something went wrong. Please try again.");
-      }
-    } finally {
-      loader.classList.add("hidden");
-      isFetching = false;
-      askBtn.disabled = false;
-      nextHintBtn.disabled = false;
-    }
-  }
-
-  function showError(message) {
-    errorText.textContent = message;
-    errorBanner.classList.remove("hidden");
-    setTimeout(() => errorBanner.classList.add("hidden"), 8000);
   }
 });
