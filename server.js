@@ -30,17 +30,28 @@ console.log("🚀 Starting Forge Backend...");
 console.log("📂 Client URL:", process.env.CLIENT_URL);
 console.log("📂 MongoDB URI length:", process.env.MONGO_URI ? process.env.MONGO_URI.length : 0);
 
+let dbError = null;
+
 // --- Connect to MongoDB ---
 mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB Connection Successful"))
+  .then(() => {
+    console.log("✅ MongoDB Connection Successful");
+    dbError = null;
+  })
   .catch(err => {
+    dbError = err.message;
     console.error("🔥 MongoDB Connection Error:", err.message);
     console.error("📋 Ensure your MONGO_URI is correct and Render's IP is whitelisted (0.0.0.0/0 for testing).");
-    // Don't exit, let the server stay up so we can see logs
   });
 
 // --- Health Check ---
-app.get("/health", (req, res) => res.json({ status: "Forge Online", db: mongoose.connection.readyState }));
+app.get("/health", (req, res) => {
+  res.json({ 
+    status: "Forge Online", 
+    db: mongoose.connection.readyState,
+    db_error: dbError || "none"
+  });
+});
 
 
 // --- Middleware ---
