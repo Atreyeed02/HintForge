@@ -115,10 +115,10 @@
         .loading-overlay { backdrop-filter: blur(4px); transition: opacity 0.3s ease; }
     </style>
 </head>
-<body class="bg-background text-on-background font-body-md overflow-hidden">
+<body class="bg-background text-on-background font-body-md overflow-x-hidden min-h-screen">
 <!-- Header / Brand Anchor -->
 <header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 h-16 bg-[#080b12]/80 backdrop-blur-md border-b border-white/10 shadow-[0_0_20px_rgba(56,189,248,0.15)]">
-<div class="font-h3 text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-violet-500">
+<div class="font-h3 text-xl md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-violet-500">
             HintForge
         </div>
 <div class="flex gap-4">
@@ -126,11 +126,11 @@
 <span class="material-symbols-outlined text-slate-400" data-icon="account_circle">account_circle</span>
 </div>
 </header>
-<main class="min-h-screen flex items-center justify-center pt-16 px-4 bg-[#080b12]">
+<main class="min-h-screen flex items-center justify-center pt-24 pb-40 px-4 bg-[#080b12]">
 <!-- Background Ambient Glows -->
-<div class="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px] pointer-events-none"></div>
-<div class="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-secondary/10 rounded-full blur-[120px] pointer-events-none"></div>
-<div class="relative w-full max-w-[480px]">
+<div class="fixed top-[-10%] left-[-10%] w-[80%] md:w-[40%] h-[80%] md:h-[40%] bg-primary/10 rounded-full blur-[120px] pointer-events-none"></div>
+<div class="fixed bottom-[-10%] right-[-10%] w-[80%] md:w-[40%] h-[80%] md:h-[40%] bg-secondary/10 rounded-full blur-[120px] pointer-events-none"></div>
+<div class="relative w-full max-w-[480px] my-auto">
 <!-- Mascot: ForgeBot -->
 <div class="absolute -top-24 left-1/2 -translate-x-1/2 flex flex-col items-center">
 <div class="relative animate-float">
@@ -269,7 +269,7 @@
 </div>
 </main>
 <!-- Footer -->
-<footer class="fixed bottom-0 w-full py-6 px-8 flex justify-between items-center bg-[#080b12] border-t border-white/5">
+<footer class="relative w-full py-6 px-8 flex flex-col md:flex-row justify-between items-center bg-[#080b12] border-t border-white/5 gap-4">
 <div class="font-label-caps text-slate-400">© 2024 HintForge. Master the Machine.</div>
 <div class="flex gap-6">
 <a class="font-label-caps text-slate-600 hover:text-sky-300 transition-colors" href="#">Documentation</a>
