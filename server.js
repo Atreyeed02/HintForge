@@ -25,50 +25,46 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-// --- Debugging logs for startup ---
-console.log("🚀 Starting Forge Backend...");
-console.log("📂 Client URL:", process.env.CLIENT_URL);
-console.log("📂 MongoDB URI length:", process.env.MONGO_URI ? process.env.MONGO_URI.length : 0);
-
-let dbError = null;
+console.log("🚀 Starting Forge Backend OVERHAUL...");
 
 // --- Connect to MongoDB ---
-mongoose.connect(process.env.MONGO_URI)
+let dbError = null;
+const MONGO_URI = process.env.MONGO_URI;
+
+if (!MONGO_URI) {
+  console.error("🔥 FATAL: MONGO_URI is missing in environment variables!");
+}
+
+mongoose.connect(MONGO_URI)
   .then(() => {
-    console.log("✅ MongoDB Connection Successful");
+    console.log("✅ MongoDB Connected Successfully");
     dbError = null;
   })
   .catch(err => {
     dbError = err.message;
     console.error("🔥 MongoDB Connection Error:", err.message);
-    console.error("📋 Ensure your MONGO_URI is correct and Render's IP is whitelisted (0.0.0.0/0 for testing).");
+    console.log("💡 Check your database user password and ensure 0.0.0.0/0 is whitelisted.");
   });
-
-// --- Health Check ---
-app.get("/health", (req, res) => {
-  res.json({ 
-    status: "Forge Online", 
-    db: mongoose.connection.readyState,
-    db_error: dbError || "none"
-  });
-});
-
 
 // --- Middleware ---
+// IMPORTANT: express.json() MUST be before routes
+app.use(express.json());
+app.use(cookieParser());
+
 const allowedOrigins = [
   process.env.CLIENT_URL,
   "https://leetcode-ai-helper.vercel.app",
-  "https://leetcode-ai-helper.onrender.com"
+  "https://leetcode-ai-helper.onrender.com",
+  "http://localhost:5173",
+  "http://localhost:5000"
 ].filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow same-origin requests or allowed origins
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      console.warn(`⚠️ CORS blocked for origin: ${origin}`);
-      callback(new Error("Not allowed by CORS"));
+      callback(new Error(`CORS blocked for: ${origin}`));
     }
   },
   credentials: true,
@@ -76,17 +72,16 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-app.use(express.json());
-app.use(cookieParser());
 app.use(passport.initialize());
 app.use(express.static(path.join(__dirname, "public")));
 
-// --- Passport Config ---
+// --- Helper: JWT Token ---
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "7d" });
+  const secret = process.env.JWT_SECRET || "fallback_forge_secret_332211";
+  return jwt.sign({ id: id.toString() }, secret, { expiresIn: "7d" });
 };
 
-// Google OAuth
+// --- Passport OAuth Logic ---
 if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
   passport.use(new GoogleStrategy({
     clientID: process.env.GOOGLE_CLIENT_ID,
@@ -94,12 +89,12 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     callbackURL: "/auth/google/callback"
   }, async (accessToken, refreshToken, profile, done) => {
     try {
-      console.log("🌐 Google profile received:", profile.emails[0].value);
-      let user = await User.findOne({ email: profile.emails[0].value.toLowerCase() });
+      const email = profile.emails[0].value.toLowerCase();
+      let user = await User.findOne({ email });
       if (!user) {
         user = await User.create({
           name: profile.displayName,
-          email: profile.emails[0].value.toLowerCase(),
+          email,
           provider: "google",
           providerId: profile.id,
           avatar: profile.photos[0]?.value
@@ -107,13 +102,11 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
       }
       return done(null, user);
     } catch (err) {
-      console.error("🔥 Google OAuth Error:", err.message);
       return done(err, null);
     }
   }));
 }
 
-// GitHub OAuth
 if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
   passport.use(new GitHubStrategy({
     clientID: process.env.GITHUB_CLIENT_ID,
@@ -122,13 +115,12 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
     scope: ["user:email"]
   }, async (accessToken, refreshToken, profile, done) => {
     try {
-      const email = profile.emails?.[0]?.value || `${profile.username}@github.com`;
-      console.log("🌐 GitHub profile received:", email);
-      let user = await User.findOne({ email: email.toLowerCase() });
+      const email = (profile.emails?.[0]?.value || profile.username + "@github.com").toLowerCase();
+      let user = await User.findOne({ email });
       if (!user) {
         user = await User.create({
           name: profile.displayName || profile.username,
-          email: email.toLowerCase(),
+          email,
           provider: "github",
           providerId: profile.id,
           avatar: profile.photos?.[0]?.value
@@ -136,80 +128,113 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
       }
       return done(null, user);
     } catch (err) {
-      console.error("🔥 GitHub OAuth Error:", err.message);
       return done(err, null);
     }
   }));
 }
 
+// --- Status/Health Route ---
+app.get("/health", (req, res) => {
+  res.json({
+    status: "Forge Systems Online",
+    db_state: mongoose.connection.readyState, // 0: disc, 1: conn, 2: connecting
+    db_error: dbError || "None"
+  });
+});
+
 // --- Auth Routes ---
 
 app.post("/auth/register", async (req, res) => {
+  console.log("📥 [POST /auth/register] Body:", { ...req.body, password: "***" });
+  
   try {
     const { name, email, password } = req.body;
-    console.log(`📝 Registration attempt: ${email}`);
 
+    // 1. Validate Input
     if (!name || !email || !password) {
-      return res.status(400).json({ error: "Missing name, email, or password." });
+      console.log("❌ Registration Failed: Missing fields");
+      return res.status(400).json({ error: "Name, email, and password are required." });
     }
 
+    // 2. Check DB Connection
+    if (mongoose.connection.readyState !== 1) {
+      console.log("❌ Registration Failed: Database not connected. State:", mongoose.connection.readyState);
+      return res.status(503).json({ error: "Database connection in progress. Please try again in 10 seconds." });
+    }
+
+    // 3. Check existing user
+    console.log("🔍 Checking if user exists...");
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
-      console.log("⚠️ Email already registered:", email);
+      console.log("❌ Registration Failed: Email already taken");
       return res.status(409).json({ error: "Email already registered." });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    // 4. Hash Password
+    console.log("🔐 Hashing password...");
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // 5. Save User
+    console.log("💾 Saving user to MongoDB...");
     const user = await User.create({
       name,
       email: email.toLowerCase(),
       password: hashedPassword
     });
 
-    console.log("✨ User created successfully:", email);
+    // 6. Generate JWT
+    console.log("🎟️ Generating session token...");
     const token = generateToken(user._id);
+
+    console.log("✅ Registration Successful for:", email);
     res.status(201).json({
       token,
       user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar, streak: user.streak, problemsSolved: user.problemsSolved }
     });
+
   } catch (err) {
-    console.error("🔥 Registration Error:", err.message);
-    res.status(500).json({ error: "Registration failed. Internal server error." });
+    console.error("🔥 CRITICAL REGISTRATION ERROR:", err);
+    res.status(500).json({ error: "Forge internal error: " + err.message });
   }
 });
 
 app.post("/auth/login", async (req, res) => {
+  console.log("📥 [POST /auth/login] Attempt for:", req.body.email);
   try {
     const { email, password } = req.body;
-    console.log(`🔑 Login attempt: ${email}`);
-
     if (!email || !password) return res.status(400).json({ error: "Email and password required." });
+
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ error: "Database connecting. Try again shortly." });
+    }
 
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) {
-      console.log("⚠️ User not found:", email);
-      return res.status(401).json({ error: "Invalid credentials." });
+      console.log("❌ Login Failed: User not found");
+      return res.status(401).json({ error: "Invalid email or password." });
     }
 
     if (user.provider !== "local") {
-      return res.status(401).json({ error: `Please log in with ${user.provider.charAt(0).toUpperCase() + user.provider.slice(1)}.` });
+      return res.status(401).json({ error: `Please log in using ${user.provider}.` });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      console.log("⚠️ Password mismatch for:", email);
-      return res.status(401).json({ error: "Invalid credentials." });
+      console.log("❌ Login Failed: Password mismatch");
+      return res.status(401).json({ error: "Invalid email or password." });
     }
 
-    console.log("✅ Login successful:", email);
+    console.log("✅ Login Successful:", email);
     const token = generateToken(user._id);
     res.json({
       token,
       user: { id: user._id, name: user.name, email: user.email, avatar: user.avatar, streak: user.streak, problemsSolved: user.problemsSolved }
     });
+
   } catch (err) {
-    console.error("🔥 Login Error:", err.message);
-    res.status(500).json({ error: "Login failed. Internal server error." });
+    console.error("🔥 LOGIN ERROR:", err);
+    res.status(500).json({ error: "Forge internal error." });
   }
 });
 
@@ -217,13 +242,13 @@ app.post("/auth/login", async (req, res) => {
 app.get("/auth/google", passport.authenticate("google", { scope: ["profile", "email"] }));
 app.get("/auth/google/callback", passport.authenticate("google", { session: false }), (req, res) => {
   const token = generateToken(req.user._id);
-  res.redirect(`${process.env.CLIENT_URL}?token=${token}`);
+  res.redirect(`${process.env.CLIENT_URL || "https://leetcode-ai-helper.vercel.app"}?token=${token}`);
 });
 
 app.get("/auth/github", passport.authenticate("github", { scope: ["user:email"] }));
 app.get("/auth/github/callback", passport.authenticate("github", { session: false }), (req, res) => {
   const token = generateToken(req.user._id);
-  res.redirect(`${process.env.CLIENT_URL}?token=${token}`);
+  res.redirect(`${process.env.CLIENT_URL || "https://leetcode-ai-helper.vercel.app"}?token=${token}`);
 });
 
 app.get("/auth/me", requireAuth, async (req, res) => {
@@ -232,14 +257,13 @@ app.get("/auth/me", requireAuth, async (req, res) => {
     if (!user) return res.status(404).json({ error: "User not found." });
     res.json(user);
   } catch (err) {
-    res.status(500).json({ error: "Profile fetch failed." });
+    res.status(500).json({ error: "Failed to fetch profile." });
   }
 });
 
 app.post("/auth/forgot-password", async (req, res) => {
   try {
     const { email } = req.body;
-    console.log(`✉️ Forgot password request for: ${email}`);
     const user = await User.findOne({ email: email.toLowerCase() });
     if (!user) return res.json({ message: "If that email exists, a reset link was sent." });
 
@@ -253,8 +277,7 @@ app.post("/auth/forgot-password", async (req, res) => {
     await sendResetEmail(email, rawToken);
     res.json({ message: "If that email exists, a reset link was sent." });
   } catch (err) {
-    console.error("🔥 Forgot Password Error:", err.message);
-    res.status(500).json({ error: "Internal server error." });
+    res.status(500).json({ error: "Internal error." });
   }
 });
 
@@ -275,10 +298,9 @@ app.post("/auth/reset-password", async (req, res) => {
     user.resetTokenExpiry = undefined;
     await user.save();
 
-    res.json({ message: "Password reset successful. Please log in." });
+    res.json({ message: "Password reset successful." });
   } catch (err) {
-    console.error("🔥 Reset Password Error:", err.message);
-    res.status(500).json({ error: "Internal server error." });
+    res.status(500).json({ error: "Internal error." });
   }
 });
 
@@ -300,23 +322,18 @@ app.post("/auth/increment-solved", requireAuth, async (req, res) => {
 
     user.lastSolvedDate = new Date();
     await user.save();
-    console.log(`📈 Stats updated for ${user.email}. New streak: ${user.streak}`);
-    res.json({ streak: user.streak, problemsSolved: user.problemsSolved, solvedToday: user.solvedToday });
+    res.json({ streak: user.streak, problemsSolved: user.problemsSolved });
   } catch (err) {
-    console.error("🔥 Stats Update Error:", err.message);
-    res.status(500).json({ error: "Could not update stats." });
+    res.status(500).json({ error: "Stats update failed." });
   }
 });
 
-// --- AI Endpoints ---
-
+// --- AI Logic ---
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 app.post("/ask-ai", async (req, res) => {
   try {
     const { problem, hintLevel, language } = req.body;
-    console.log(`🤖 AI Request: Level ${hintLevel} in ${language}`);
-    
     let decodedProblem = "";
     try {
       decodedProblem = Buffer.from(problem, "base64").toString("utf-8");
@@ -324,34 +341,23 @@ app.post("/ask-ai", async (req, res) => {
 
     const systemPrompt = `You are HintForge, a professional DSA tutor.
     ${hintLevel == 4 ? "Return response in EXACTLY this format (no extra text, no markdown backticks):" : "Help the user with a DSA problem."}
-    If the problem is not about DSA, coding, or technical interviews, strictly return: "⚠️ HintForge only helps with DSA problems, coding challenges, and technical interview prep."`;
+    If the problem is not about DSA, strictly return: "⚠️ HintForge only helps with DSA problems..."`;
 
     let userPrompt = "";
-    if (hintLevel == 1) userPrompt = `Give a tiny 2-3 line nudge for this problem: ${decodedProblem}`;
-    else if (hintLevel == 2) userPrompt = `Give a hint that mentions the specific data structure or pattern needed for: ${decodedProblem}`;
-    else if (hintLevel == 3) userPrompt = `Give a full conceptual approach for this problem, but do NOT provide any code: ${decodedProblem}`;
-    else if (hintLevel == 4) userPrompt = `Provide a full solution for the problem below in ${language}.
-    Format:
-    ##DRY_RUN##
-    [step by step dry run with a concrete example showing variable states]
-    ##CODE##
-    [clean commented paste-ready code in ${language}, time+space complexity as comments at top]
-    
-    Problem: ${decodedProblem}`;
+    if (hintLevel == 1) userPrompt = `Tiny hint: ${decodedProblem}`;
+    else if (hintLevel == 2) userPrompt = `Hint with pattern name: ${decodedProblem}`;
+    else if (hintLevel == 3) userPrompt = `Conceptual approach: ${decodedProblem}`;
+    else if (hintLevel == 4) userPrompt = `Full solution in ${language}: ${decodedProblem}`;
 
     const completion = await groq.chat.completions.create({
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt }
-      ],
+      messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
       model: "llama-3.3-70b-versatile",
       max_tokens: 2048
     });
 
     res.json({ response: completion.choices[0].message.content });
   } catch (err) {
-    console.error("🔥 AI Forge Error:", err.message);
-    res.status(500).json({ error: "AI Forge is currently cooling down. Try again later." });
+    res.status(500).json({ error: "AI Forge error." });
   }
 });
 
@@ -359,30 +365,23 @@ app.post("/detect-difficulty", async (req, res) => {
   try {
     const { problem } = req.body;
     let decodedProblem = Buffer.from(problem, "base64").toString("utf-8");
-
     const completion = await groq.chat.completions.create({
-      messages: [{ role: "user", content: `Classify this coding problem as exactly one word: Easy, Medium, or Hard. Problem: ${decodedProblem}` }],
+      messages: [{ role: "user", content: `Classify as Easy, Medium, or Hard: ${decodedProblem}` }],
       model: "llama-3.3-70b-versatile"
     });
-
     const difficulty = completion.choices[0].message.content.trim().replace(/[^a-zA-Z]/g, "");
-    console.log(`📊 Detected difficulty: ${difficulty}`);
     res.json({ difficulty });
   } catch (err) {
-    console.error("🔥 Difficulty Detection Error:", err.message);
-    res.status(500).json({ error: "Failed to detect difficulty." });
+    res.status(500).json({ error: "Detection failed." });
   }
 });
 
 // --- Final Config ---
-
-app.use((req, res) => res.status(404).json({ error: "Route not found." }));
+app.use((req, res) => res.status(404).json({ error: "Forge route not found." }));
 
 app.use((err, req, res, next) => {
-  console.error("🔥 Global Error Handler:", err.stack);
-  if (!res.headersSent) {
-    res.status(500).json({ error: "Internal server error." });
-  }
+  console.error("🔥 GLOBAL FORGE ERROR:", err.stack);
+  res.status(500).json({ error: "Something went wrong in the Forge." });
 });
 
-app.listen(PORT, () => console.log(`🚀 Forge cooling systems online at port ${PORT}`));
+app.listen(PORT, () => console.log(\`🚀 Forge Cooling Systems online at port \${PORT}\`));
