@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>HintForge | Master the Machine</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script src="script.js" defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&amp;family=DM+Sans:wght@400;500;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "on-surface": "#dee3e8",
+                    "primary-fixed-dim": "#7bd0ff",
+                    "inverse-primary": "#00668a",
+                    "on-secondary-fixed": "#21005e",
+                    "on-primary": "#00354a",
+                    "tertiary-fixed-dim": "#ffb783",
+                    "on-secondary-fixed-variant": "#4f319c",
+                    "on-secondary": "#381385",
+                    "surface-container-low": "#171c20",
+                    "on-error": "#690005",
+                    "inverse-surface": "#dee3e8",
+                    "on-background": "#dee3e8",
+                    "on-primary-fixed-variant": "#004c69",
+                    "on-tertiary": "#4f2500",
+                    "inverse-on-surface": "#2c3135",
+                    "on-primary-container": "#004965",
+                    "surface": "#0f1418",
+                    "on-surface-variant": "#bdc8d1",
+                    "error": "#ffb4ab",
+                    "surface-container-highest": "#303539",
+                    "tertiary-container": "#ff9846",
+                    "surface-container": "#1b2024",
+                    "tertiary-fixed": "#ffdcc5",
+                    "surface-container-high": "#252b2e",
+                    "background": "#0f1418",
+                    "surface-container-lowest": "#0a0f12",
+                    "primary-container": "#38bdf8",
+                    "on-tertiary-fixed-variant": "#713700",
+                    "outline-variant": "#3e484f",
+                    "error-container": "#93000a",
+                    "outline": "#87929a",
+                    "on-primary-fixed": "#001e2c",
+                    "secondary-fixed": "#e8ddff",
+                    "on-tertiary-fixed": "#301400",
+                    "on-secondary-container": "#bea8ff",
+                    "surface-tint": "#7bd0ff",
+                    "tertiary": "#ffc094",
+                    "secondary": "#cebdff",
+                    "on-error-container": "#ffdad6",
+                    "surface-dim": "#0f1418",
+                    "surface-bright": "#343a3e",
+                    "secondary-container": "#4f319c",
+                    "surface-variant": "#303539",
+                    "on-tertiary-container": "#6d3500",
+                    "secondary-fixed-dim": "#cebdff",
+                    "primary": "#8ed5ff",
+                    "primary-fixed": "#c4e7ff"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "lg": "24px",
+                    "container-max": "1280px",
+                    "xs": "4px",
+                    "unit": "4px",
+                    "sm": "8px",
+                    "xl": "40px",
+                    "gutter": "24px",
+                    "md": "16px"
+            },
+            "fontFamily": {
+                    "h3": ["Syne"],
+                    "h2": ["Syne"],
+                    "label-caps": ["DM Sans"],
+                    "h1": ["Syne"],
+                    "body-lg": ["DM Sans"],
+                    "body-md": ["DM Sans"],
+                    "code-block": ["JetBrains Mono"]
+            },
+            "fontSize": {
+                    "h3": ["24px", {"lineHeight": "1.2", "fontWeight": "800"}],
+                    "h2": ["32px", {"lineHeight": "1.2", "fontWeight": "800"}],
+                    "label-caps": ["12px", {"lineHeight": "1", "letterSpacing": "0.1em", "fontWeight": "700"}],
+                    "h1": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                    "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                    "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                    "code-block": ["14px", {"lineHeight": "1.5", "fontWeight": "400"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glow-sky-400:hover {
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+        }
+        .glass-panel {
+            background: rgba(14, 19, 32, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .difficulty-hard { border-color: #f43f5e; color: #f43f5e; }
+        .difficulty-med { border-color: #fb923c; color: #fb923c; }
+        .difficulty-easy { border-color: #38bdf8; color: #38bdf8; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #080b12; }
+        ::-webkit-scrollbar-thumb { background: #3e484f; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopNavBar -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 h-16 bg-[#080b12]/80 backdrop-blur-md border-b border-white/10 shadow-[0_0_20px_rgba(56,189,248,0.15)]">
+<div class="flex items-center gap-4">
+<div class="relative group">
+<span class="material-symbols-outlined text-3xl text-primary-container">hardware</span>
+<div class="absolute -top-1 -right-1 w-2 h-2 bg-error rounded-full animate-pulse"></div>
+</div>
+<span class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-violet-500 font-['Syne'] uppercase tracking-wider">HintForge</span>
+</div>
+<nav class="hidden md:flex items-center gap-8">
+<a class="font-['Syne'] uppercase tracking-wider text-sm text-sky-400 border-b-2 border-sky-400 pb-1" href="#">Problems</a>
+<a class="font-['Syne'] uppercase tracking-wider text-sm text-slate-400 hover:text-white transition-colors" href="#">Concepts</a>
+<a class="font-['Syne'] uppercase tracking-wider text-sm text-slate-400 hover:text-white transition-colors" href="#">Leaderboard</a>
+</nav>
+<div class="flex items-center gap-4">
+<div class="flex items-center bg-surface-container-high px-3 py-1 rounded-full gap-2">
+<span class="material-symbols-outlined text-tertiary text-sm" style="font-variation-settings: 'FILL' 1;">local_fire_department</span>
+<span class="font-h3 text-sm text-tertiary">5</span>
+</div>
+<button class="material-symbols-outlined text-slate-400 hover:text-white transition-colors">volume_up</button>
+<button class="material-symbols-outlined text-slate-400 hover:text-white transition-colors">account_circle</button>
+</div>
+</header>
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-16 bottom-0 w-64 z-40 hidden md:flex flex-col bg-[#0e1320]/90 backdrop-blur-xl border-r border-white/10 shadow-2xl">
+<div class="p-6 border-b border-white/5">
+<div class="flex items-center gap-3 mb-2">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-surface-container-highest">
+<img alt="User Profile" data-alt="A professional headshot of a software engineer with a focused expression, set against a dark, tech-inspired background with subtle blue rim lighting. The style is sleek and modern, perfectly matching a high-end coding platform's user profile aesthetic." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCNmkc0-Z_8X1HiFIEH5sW16BSCkIWTKwwaCuDzFfb68-AwiOEhQ1tIwHxEm06S6RcJY0-R2ua1FMFNpWQvb4eTYyHr9nstWSWDRuzUVOUq-YgVXtRd-B-_SDwqpDHA_5pPHALXBdxcHTY-sOXq5SnbK-TqxrffPnaEoivqG124c_tX3L4z9I9sFt3Yxqk_QvK5Me0YOllsdVA6OQMXryHUiwQXAcH5L9bHtEMIgZyMpEQzk7mnATDVAF_OOm_9FfnJlcKim2HnLQ"/>
+</div>
+<div>
+<p class="font-h3 text-sm text-sky-500">Level Progress</p>
+<p class="text-[10px] text-slate-500 uppercase tracking-widest">Current Streak: 5</p>
+</div>
+</div>
+</div>
+<nav class="flex-1 py-4">
+<div id="sideNavStep1" class="side-nav-item bg-sky-500/20 text-sky-400 border-r-4 border-sky-400 flex items-center p-4 gap-4 transition-all cursor-pointer">
+<span class="material-symbols-outlined">lightbulb</span>
+<span class="font-['Syne'] text-sm font-bold">Hint</span>
+</div>
+<div id="sideNavStep2" class="side-nav-item text-slate-500 flex items-center p-4 gap-4 hover:bg-white/5 transition-all cursor-pointer">
+<span class="material-symbols-outlined">search</span>
+<span class="font-['Syne'] text-sm font-bold">Deep Hint</span>
+</div>
+<div id="sideNavStep3" class="side-nav-item text-slate-500 flex items-center p-4 gap-4 hover:bg-white/5 transition-all cursor-pointer">
+<span class="material-symbols-outlined">psychology</span>
+<span class="font-['Syne'] text-sm font-bold">Approach</span>
+</div>
+<div id="sideNavStep4" class="side-nav-item text-slate-500 flex items-center p-4 gap-4 hover:bg-white/5 transition-all cursor-pointer">
+<span class="material-symbols-outlined">gavel</span>
+<span class="font-['Syne'] text-sm font-bold">Answer</span>
+</div>
+</nav>
+<div class="p-6 mt-auto">
+<div class="bg-surface-container rounded-xl p-4 border border-white/5">
+<p class="text-[10px] text-slate-500 mb-2 uppercase tracking-widest">Mastery Level</p>
+<div class="w-full bg-surface-container-highest h-1 rounded-full overflow-hidden">
+<div class="bg-primary w-2/3 h-full"></div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="md:ml-64 pt-24 pb-20 px-6 max-w-6xl mx-auto">
+<!-- Header & Progress Stepper -->
+<section class="mb-12">
+<div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-6">
+<div>
+<h1 class="font-h1 text-on-surface mb-2">Algorithm Forge</h1>
+<p class="font-body-lg text-outline">Refine your logic through iterative cognitive reveals.</p>
+</div>
+<div class="flex items-center gap-4 bg-surface-container px-6 py-3 rounded-2xl border border-white/5">
+<div id="step1Btn" class="flex flex-col items-center cursor-pointer transition-all hover:scale-105 step-item">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold">1</div>
+<span class="text-[10px] mt-1 font-bold text-primary-container">HINT</span>
+</div>
+<div class="w-12 h-0.5 bg-surface-container-highest"></div>
+<div id="step2Btn" class="flex flex-col items-center opacity-40 cursor-pointer transition-all hover:opacity-100 hover:scale-105 step-item">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center font-bold">2</div>
+<span class="text-[10px] mt-1 font-bold">DEEP</span>
+</div>
+<div class="w-12 h-0.5 bg-surface-container-highest"></div>
+<div id="step3Btn" class="flex flex-col items-center opacity-40 cursor-pointer transition-all hover:opacity-100 hover:scale-105 step-item">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center font-bold">3</div>
+<span class="text-[10px] mt-1 font-bold">APPROACH</span>
+</div>
+<div class="w-12 h-0.5 bg-surface-container-highest"></div>
+<div id="step4Btn" class="flex flex-col items-center opacity-40 cursor-pointer transition-all hover:opacity-100 hover:scale-105 step-item">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center font-bold">4</div>
+<span class="text-[10px] mt-1 font-bold">SOLVE</span>
+</div>
+</div>
+</div>
+<!-- Bento Input Section -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<!-- Editor Panel -->
+<div class="lg:col-span-2 glass-panel rounded-2xl p-6 shadow-xl border-white/10 relative group">
+<div class="flex justify-between items-center mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-sky-400">code</span>
+<span class="font-label-caps text-sky-400">Problem Definition</span>
+</div>
+<div class="flex gap-2">
+<span id="difficultyBadge" class="px-3 py-1 rounded-full border border-slate-500/30 text-slate-500 text-[10px] font-bold uppercase tracking-tighter hidden">...</span>
+<span id="historyBadge" class="px-3 py-1 rounded-full bg-surface-container-highest text-outline text-[10px] font-bold uppercase tracking-tighter">History: LRU Cache</span>
+</div>
+</div>
+<textarea id="problemInput" class="w-full h-64 bg-[#080b12]/50 border-none focus:ring-0 font-code-block text-on-surface placeholder:text-slate-700 resize-none rounded-xl p-4" placeholder="// Paste your DSA problem here or describe your logic roadblock..."></textarea>
+<div class="flex justify-between items-center mt-4">
+<div class="flex gap-2">
+<button id="clearBtn" class="bg-surface-container-highest px-4 py-2 rounded-lg font-label-caps text-on-surface hover:bg-surface-bright transition-all">Clear</button>
+</div>
+<button id="startSolvingBtn" class="bg-primary-container px-8 py-2 rounded-lg font-label-caps text-on-primary-container hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2">
+<span>Start Solving</span>
+<span class="material-symbols-outlined text-sm">bolt</span>
+</button>
+</div>
+</div>
+<!-- Status & Stats Panel -->
+<div class="flex flex-col gap-6">
+<div id="statusPanel" class="glass-panel rounded-2xl p-6 border-white/10 flex-1 flex flex-col justify-center items-center text-center">
+<div id="statusIconContainer" class="w-20 h-20 rounded-full border-4 border-sky-400/20 flex items-center justify-center mb-4 relative">
+<span id="statusIcon" class="material-symbols-outlined text-4xl text-sky-400 animate-pulse">lightbulb</span>
+<svg class="absolute inset-0 w-full h-full -rotate-90">
+<circle class="text-sky-400" cx="40" cy="40" fill="transparent" r="38" stroke="currentColor" stroke-dasharray="239" stroke-dashoffset="180" stroke-width="4"></circle>
+</svg>
+</div>
+<p id="statusTitle" class="font-h3 text-on-surface mb-1">Ready to Forge</p>
+<p id="statusDesc" class="text-sm text-outline px-4">Provide a problem to generate your first conceptual hint.</p>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-6 border border-white/5">
+<p class="font-label-caps text-outline mb-4">Recent Solutions</p>
+<div class="flex flex-wrap gap-2">
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-highest text-xs border border-white/5 hover:border-sky-500/50 cursor-pointer transition-all">Graph DFS</span>
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-highest text-xs border border-white/5 hover:border-sky-500/50 cursor-pointer transition-all">Quick Sort</span>
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-highest text-xs border border-white/5 hover:border-sky-500/50 cursor-pointer transition-all">Dijkstra's</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Level 4: The Forge Result (Initially Hidden/Interactive) -->
+<section id="level4Panel" class="mt-12 glass-panel rounded-3xl border-white/10 overflow-hidden shadow-2xl hidden">
+<div class="bg-surface-container px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4 border-b border-white/5">
+<div class="flex items-center gap-3">
+<div class="bg-violet-500/20 p-2 rounded-lg">
+<span class="material-symbols-outlined text-violet-400">psychology</span>
+</div>
+<div>
+<h2 class="font-h2 text-lg">Solution Blueprint</h2>
+<p class="text-[10px] text-slate-500 uppercase tracking-widest">Optimized for Complexity &amp; Efficiency</p>
+</div>
+</div>
+<div class="flex gap-2" id="langButtons">
+<button class="lang-btn px-4 py-1.5 rounded-full bg-violet-500 text-white text-[10px] font-bold uppercase tracking-wider transition-colors" data-lang="C++">C++</button>
+<button class="lang-btn px-4 py-1.5 rounded-full bg-surface-container-highest text-slate-400 text-[10px] font-bold uppercase tracking-wider hover:text-white transition-colors" data-lang="Python">Python</button>
+<button class="lang-btn px-4 py-1.5 rounded-full bg-surface-container-highest text-slate-400 text-[10px] font-bold uppercase tracking-wider hover:text-white transition-colors" data-lang="Java">Java</button>
+<button class="lang-btn px-4 py-1.5 rounded-full bg-surface-container-highest text-slate-400 text-[10px] font-bold uppercase tracking-wider hover:text-white transition-colors" data-lang="JS">JS</button>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/10">
+<!-- Dry Run Panel -->
+<div class="p-8">
+<div class="flex items-center gap-2 mb-6">
+<span class="material-symbols-outlined text-sky-400 text-sm">terminal</span>
+<span class="font-label-caps text-sky-400">## DRY_RUN ##</span>
+</div>
+<div id="dryRunContent" class="font-code-block text-sm text-on-surface-variant leading-relaxed space-y-4">
+</div>
+</div>
+<!-- Code Panel -->
+<div class="p-8 bg-black/20 overflow-hidden">
+<div class="flex justify-between items-center mb-6">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-violet-400 text-sm">integration_instructions</span>
+<span class="font-label-caps text-violet-400">## CODE ##</span>
+</div>
+<button class="flex items-center gap-1 text-[10px] text-slate-500 hover:text-white transition-colors uppercase font-bold tracking-widest">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+                            Copy
+                        </button>
+</div>
+<pre id="codeContent" class="font-code-block text-sm leading-relaxed overflow-x-auto text-violet-300"></pre>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full py-6 px-8 flex flex-col md:flex-row justify-between items-center bg-[#080b12] border-t border-white/5">
+<div class="flex items-center gap-4 mb-4 md:mb-0">
+<span class="font-['Syne'] text-xs uppercase tracking-widest text-slate-400 font-semibold">HintForge</span>
+<span class="text-slate-600 font-['Syne'] text-xs uppercase tracking-widest">© 2024 Master the Machine.</span>
+</div>
+<div class="flex gap-8 items-center">
+<div class="flex gap-4">
+<a class="font-['Syne'] text-xs uppercase tracking-widest text-slate-600 hover:text-sky-300 transition-colors" href="#">Documentation</a>
+<a class="font-['Syne'] text-xs uppercase tracking-widest text-slate-600 hover:text-sky-300 transition-colors" href="#">Privacy</a>
+<a class="font-['Syne'] text-xs uppercase tracking-widest text-slate-600 hover:text-sky-300 transition-colors" href="#">Terms</a>
+</div>
+<div class="h-4 w-px bg-white/10 hidden md:block"></div>
+<span class="font-['Syne'] text-[10px] text-slate-500 uppercase tracking-[0.2em]">Built with Groq AI</span>
+</div>
+</footer>
+<!-- Mobile BottomNavBar -->
+<nav class="md:hidden fixed bottom-0 w-full bg-[#080b12]/90 backdrop-blur-xl border-t border-white/10 flex justify-around items-center h-16 z-50">
+<button id="mobileStep1Btn" class="mobile-step-item flex flex-col items-center text-sky-400">
+<span class="material-symbols-outlined">lightbulb</span>
+<span class="text-[10px] font-bold uppercase mt-1">Hint</span>
+</button>
+<button id="mobileStep2Btn" class="mobile-step-item flex flex-col items-center text-slate-500">
+<span class="material-symbols-outlined">search</span>
+<span class="text-[10px] font-bold uppercase mt-1">Deep</span>
+</button>
+<button id="mobileStep3Btn" class="mobile-step-item flex flex-col items-center text-slate-500">
+<span class="material-symbols-outlined">psychology</span>
+<span class="text-[10px] font-bold uppercase mt-1">Approach</span>
+</button>
+<button id="mobileStep4Btn" class="mobile-step-item flex flex-col items-center text-slate-500">
+<span class="material-symbols-outlined">gavel</span>
+<span class="text-[10px] font-bold uppercase mt-1">Answer</span>
+</button>
+</nav>
+<!-- Contextual FAB (Hidden on Sub-pages, shown here as primary trigger) -->
+<button class="fixed bottom-24 right-6 w-14 h-14 bg-primary-container text-on-primary-container rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-50 md:hidden">
+<span class="material-symbols-outlined">bolt</span>
+</button>
+</body></html>
