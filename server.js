@@ -35,8 +35,13 @@ mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB Connection Successful"))
   .catch(err => {
     console.error("🔥 MongoDB Connection Error:", err.message);
-    process.exit(1); // Crash immediately if DB fails
+    console.error("📋 Ensure your MONGO_URI is correct and Render's IP is whitelisted (0.0.0.0/0 for testing).");
+    // Don't exit, let the server stay up so we can see logs
   });
+
+// --- Health Check ---
+app.get("/health", (req, res) => res.json({ status: "Forge Online", db: mongoose.connection.readyState }));
+
 
 // --- Middleware ---
 const allowedOrigins = [
