@@ -278,7 +278,7 @@
 </div>
 </footer>
 <!-- Success Modal / Loading State (Hidden by default, used for demonstration of 'Forging' animation) -->
-<div class="fixed inset-0 z-[100] bg-[#080b12]/95 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-500">
+<div id="global-loader" class="fixed inset-0 z-[100] bg-[#080b12]/95 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-500">
 <div class="flex flex-col items-center">
 <div class="relative w-48 h-48 mb-8">
 <div class="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse"></div>
@@ -317,14 +317,14 @@
     }
 
     function showLoading(form) {
-        const loader = document.getElementById('form-loader');
+        const loader = document.getElementById('global-loader');
         loader.classList.remove('opacity-0', 'pointer-events-none');
         loader.classList.add('opacity-100');
         
         // Redirect after animation
         setTimeout(() => {
             window.location.href = 'app.html';
-        }, 2000);
+        }, 2500); // Slightly longer for the premium feel
         
         return false; // Prevent actual submit
     }
