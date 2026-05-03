@@ -124,6 +124,17 @@
     </style>
 </head>
 <body class="bg-background text-on-surface font-body-md selection:bg-primary-container selection:text-on-primary-container">
+<script>
+    // Auth Guard: If not logged in, go back to login page
+    if (!localStorage.getItem('forge_authenticated')) {
+        window.location.href = '/';
+    }
+    
+    function logout() {
+        localStorage.removeItem('forge_authenticated');
+        window.location.href = '/';
+    }
+</script>
 <!-- TopNavBar -->
 <header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 h-16 bg-[#080b12]/80 backdrop-blur-md border-b border-white/10 shadow-[0_0_20px_rgba(56,189,248,0.15)]">
 <div class="flex items-center gap-4">
@@ -144,7 +155,7 @@
 <span class="font-h3 text-sm text-tertiary">5</span>
 </div>
 <button class="material-symbols-outlined text-slate-400 hover:text-white transition-colors">volume_up</button>
-<button class="material-symbols-outlined text-slate-400 hover:text-white transition-colors">account_circle</button>
+<button onclick="logout()" class="material-symbols-outlined text-slate-400 hover:text-white transition-colors" title="Logout">logout</button>
 </div>
 </header>
 <!-- SideNavBar -->

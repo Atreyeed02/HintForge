@@ -349,9 +349,10 @@
             console.log('📦 Server result:', result);
             
             if (result.success) {
-                console.log('✅ Success! Redirecting to app.html...');
+                console.log('✅ Success! Saving session and redirecting...');
+                localStorage.setItem('forge_authenticated', 'true');
                 setTimeout(() => {
-                    window.location.href = 'app.html';
+                    window.location.href = '/app.html';
                 }, 2000);
             } else {
                 alert('Forge Error: ' + (result.error || 'Authentication failed'));
