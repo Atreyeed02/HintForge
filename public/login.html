@@ -31,78 +31,110 @@
     <script>
         const BACKEND_URL = 'https://leetcode-ai-helper.onrender.com';
 
+        function showError(msg) {
+            const el = document.getElementById('error-msg') || (() => {
+                const div = document.createElement('div');
+                div.id = 'error-msg';
+                div.style.cssText = 'position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#ef4444;color:white;padding:12px 24px;border-radius:8px;z-index:9999;font-weight:600;';
+                document.body.appendChild(div);
+                return div;
+            })();
+            el.textContent = msg;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 4000);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
+            // Problem 5 & 6: Token Handling & Redirects
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('token')) {
+                localStorage.setItem('hintforge_token', urlParams.get('token'));
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+
+            if (localStorage.getItem('hintforge_token')) {
+                window.location.href = 'index.html';
+                return;
+            }
+
             const loginTab = document.getElementById('tab-login');
             const registerTab = document.getElementById('tab-register');
-            const authForm = document.getElementById('auth-form');
-            const submitBtn = document.getElementById('submit-btn');
-            const nameField = document.getElementById('name-field');
-            const authTitle = document.getElementById('auth-title');
-            const authSubtitle = document.getElementById('auth-subtitle');
-            const loadingOverlay = document.getElementById('loading-overlay');
+            const loginSection = document.getElementById('login-section');
+            const registerSection = document.getElementById('register-section');
 
-            let mode = 'login'; // 'login' or 'register'
+            // Tab Switching Logic
+            loginTab.addEventListener('click', () => {
+                loginTab.className = "flex-1 py-4 font-bold text-primary border-b-2 border-primary bg-primary/5 transition-all";
+                registerTab.className = "flex-1 py-4 font-bold text-slate-500 hover:text-white transition-all";
+                loginSection.classList.remove('hidden');
+                registerSection.classList.add('hidden');
+            });
 
-            function switchTab(newMode) {
-                mode = newMode;
-                if (mode === 'login') {
-                    loginTab.className = "flex-1 py-4 font-bold text-primary border-b-2 border-primary bg-primary/5 transition-all";
-                    registerTab.className = "flex-1 py-4 font-bold text-slate-500 hover:text-white hover:bg-white/5 transition-all";
-                    nameField.classList.add('hidden');
-                    authTitle.textContent = 'Welcome Back';
-                    authSubtitle.textContent = 'Join HintForge to track your progress and master DSA.';
-                    submitBtn.textContent = 'Enter the Forge';
-                } else {
-                    registerTab.className = "flex-1 py-4 font-bold text-primary border-b-2 border-primary bg-primary/5 transition-all";
-                    loginTab.className = "flex-1 py-4 font-bold text-slate-500 hover:text-white hover:bg-white/5 transition-all";
-                    nameField.classList.remove('hidden');
-                    authTitle.textContent = 'Create Account';
-                    authSubtitle.textContent = 'Start your journey as a DSA Architect today.';
-                    submitBtn.textContent = 'Join the Forge';
-                }
-            }
+            registerTab.addEventListener('click', () => {
+                registerTab.className = "flex-1 py-4 font-bold text-primary border-b-2 border-primary bg-primary/5 transition-all";
+                loginTab.className = "flex-1 py-4 font-bold text-slate-500 hover:text-white transition-all";
+                registerSection.classList.remove('hidden');
+                loginSection.classList.add('hidden');
+            });
 
-            loginTab.addEventListener('click', () => switchTab('login'));
-            registerTab.addEventListener('click', () => switchTab('register'));
-
-            async function handleSubmit() {
-                const email = document.getElementById('email').value;
-                const password = document.getElementById('password').value;
-                const name = document.getElementById('name').value;
-
-                if (!email || !password || (mode === 'register' && !name)) {
-                    alert('Please fill in all fields.');
+            // Problem 2: Login Logic
+            document.getElementById('login-btn').addEventListener('click', async () => {
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value.trim();
+                
+                if (!email || !password) {
+                    showError('Please fill in all fields');
                     return;
                 }
-
-                loadingOverlay.classList.remove('opacity-0', 'pointer-events-none');
                 
                 try {
-                    const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
-                    const body = mode === 'login' ? { email, password } : { name, email, password };
-                    
-                    const response = await fetch(`${BACKEND_URL}${endpoint}`, {
+                    const res = await fetch(`${BACKEND_URL}/auth/login`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(body)
+                        body: JSON.stringify({ email, password })
                     });
-
-                    const data = await response.json();
-                    if (!response.ok) throw new Error(data.error || 'Authentication failed');
-
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Login failed');
                     localStorage.setItem('hintforge_token', data.token);
                     window.location.href = 'index.html';
-                } catch (error) {
-                    alert(error.message);
-                    loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+                } catch (err) {
+                    showError(err.message);
                 }
-            }
+            });
 
-            submitBtn.addEventListener('click', handleSubmit);
+            // Problem 1: Register Logic
+            document.getElementById('register-btn').addEventListener('click', async () => {
+                const name = document.getElementById('register-name').value.trim();
+                const email = document.getElementById('register-email').value.trim();
+                const password = document.getElementById('register-password').value.trim();
+                
+                if (!name || !email || !password) {
+                    showError('Please fill in all fields');
+                    return;
+                }
+                
+                try {
+                    const res = await fetch(`${BACKEND_URL}/auth/register`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, email, password })
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || 'Registration failed');
+                    localStorage.setItem('hintforge_token', data.token);
+                    window.location.href = 'index.html';
+                } catch (err) {
+                    showError(err.message);
+                }
+            });
 
-            // Social Logins
-            document.getElementById('google-btn').onclick = () => window.location.href = `${BACKEND_URL}/auth/google`;
-            document.getElementById('github-btn').onclick = () => window.location.href = `${BACKEND_URL}/auth/github`;
+            // Problem 3 & 4: Social Logins
+            document.getElementById('google-btn').addEventListener('click', () => {
+                window.location.href = `${BACKEND_URL}/auth/google`;
+            });
+            document.getElementById('github-btn').addEventListener('click', () => {
+                window.location.href = `${BACKEND_URL}/auth/github`;
+            });
         });
     </script>
 </head>
@@ -118,12 +150,12 @@
             <div class="glass-panel bg-[#0e1320]/90 rounded-3xl overflow-hidden shadow-2xl">
                 <div class="flex border-b border-white/10">
                     <button id="tab-login" class="flex-1 py-4 font-bold text-primary border-b-2 border-primary bg-primary/5 transition-all">Log In</button>
-                    <button id="tab-register" class="flex-1 py-4 font-bold text-slate-500 hover:text-white hover:bg-white/5 transition-all">Get Started</button>
+                    <button id="tab-register" class="flex-1 py-4 font-bold text-slate-500 hover:text-white transition-all">Get Started</button>
                 </div>
                 <div class="p-8">
                     <div class="text-center mb-8">
-                        <h1 id="auth-title" class="text-3xl font-black text-on-background mb-2">Welcome Back</h1>
-                        <p id="auth-subtitle" class="text-slate-400">Join HintForge to track your progress and master DSA.</p>
+                        <h1 class="text-3xl font-black text-on-background mb-2">HintForge</h1>
+                        <p class="text-slate-400">Master Data Structures and Algorithms with AI.</p>
                     </div>
                     
                     <div class="grid grid-cols-2 gap-3 mb-8">
@@ -140,44 +172,42 @@
                         <span class="absolute bg-[#0e1320] px-4 text-slate-600 text-[10px] font-bold">OR</span>
                     </div>
 
-                    <form id="auth-form" class="space-y-6">
-                        <div id="name-field" class="space-y-2 hidden">
-                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Full Name</label>
-                            <div class="relative group">
-                                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors">person</span>
-                                <input id="name" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="John Doe" type="text"/>
-                            </div>
-                        </div>
+                    <!-- Login Section -->
+                    <div id="login-section" class="space-y-6">
                         <div class="space-y-2">
-                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Email Address</label>
-                            <div class="relative group">
-                                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors">alternate_email</span>
-                                <input id="email" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="dev@hintforge.io" type="email"/>
-                            </div>
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Email</label>
+                            <input id="login-email" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 px-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="dev@hintforge.io" type="email"/>
                         </div>
                         <div class="space-y-2">
                             <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Password</label>
-                            <div class="relative group">
-                                <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors">lock</span>
-                                <input id="password" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="••••••••" type="password"/>
-                            </div>
+                            <input id="login-password" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 px-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="••••••••" type="password"/>
                         </div>
-                        <button id="submit-btn" class="w-full py-4 bg-primary-container text-on-primary-container font-black text-lg rounded-xl shadow-[0_0_20px_rgba(56,189,248,0.2)] hover:scale-[1.02] active:scale-[0.98] transition-all" type="button">
-                            Enter the Forge
-                        </button>
-                    </form>
+                        <button id="login-btn" class="w-full py-4 bg-primary-container text-on-primary-container font-black text-lg rounded-xl shadow-[0_0_20px_rgba(56,189,248,0.2)] hover:scale-[1.02] transition-all">Enter the Forge</button>
+                    </div>
+
+                    <!-- Register Section -->
+                    <div id="register-section" class="space-y-6 hidden">
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Name</label>
+                            <input id="register-name" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 px-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="John Doe" type="text"/>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Email</label>
+                            <input id="register-email" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 px-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="dev@hintforge.io" type="email"/>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] font-bold uppercase tracking-widest text-slate-400 ml-1">Password</label>
+                            <input id="register-password" class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 px-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="••••••••" type="password"/>
+                        </div>
+                        <button id="register-btn" class="w-full py-4 bg-sky-500/20 border border-sky-400/50 text-sky-400 font-black text-lg rounded-xl hover:scale-[1.02] transition-all">Join the Forge</button>
+                    </div>
                 </div>
             </div>
         </div>
     </main>
 
-    <div id="loading-overlay" class="fixed inset-0 z-[100] bg-[#080b12]/95 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-500">
-        <div class="flex flex-col items-center">
-            <h2 class="text-2xl font-black text-on-background text-center animate-pulse">Forging your session...</h2>
-            <div class="w-64 h-2 bg-white/5 rounded-full mt-6 overflow-hidden">
-                <div class="h-full bg-primary w-2/3 shadow-[0_0_10px_#8ed5ff] animate-[progress_2s_ease-in-out_infinite]"></div>
-            </div>
-        </div>
-    </div>
+    <footer class="fixed bottom-0 w-full py-6 px-8 flex justify-center items-center bg-[#080b12] border-t border-white/5">
+        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-600">© 2024 HintForge. Master the Machine.</div>
+    </footer>
 </body>
 </html>
