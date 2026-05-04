@@ -1,372 +1,519 @@
 <!DOCTYPE html>
-
-<html class="dark" lang="en"><head>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&amp;family=DM+Sans:wght@400;500;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<script id="tailwind-config">
-      tailwind.config = {
-        darkMode: "class",
-        theme: {
-          extend: {
-            "colors": {
-                    "on-background": "#dee3e8",
-                    "tertiary-fixed": "#ffdcc5",
-                    "on-primary": "#00354a",
-                    "surface-container-highest": "#303539",
-                    "primary-fixed-dim": "#7bd0ff",
-                    "surface-dim": "#0f1418",
-                    "surface-container-high": "#252b2e",
-                    "tertiary-container": "#ff9846",
-                    "on-secondary-fixed-variant": "#4f319c",
-                    "primary": "#8ed5ff",
-                    "surface-container-lowest": "#0a0f12",
-                    "surface-container": "#1b2024",
-                    "surface-bright": "#343a3e",
-                    "surface-variant": "#303539",
-                    "background": "#0f1418",
-                    "surface-tint": "#7bd0ff",
-                    "secondary": "#cebdff",
-                    "primary-container": "#38bdf8",
-                    "error": "#ffb4ab",
-                    "on-tertiary-container": "#6d3500",
-                    "on-secondary-container": "#bea8ff",
-                    "outline-variant": "#3e484f",
-                    "on-tertiary-fixed-variant": "#713700",
-                    "on-error": "#690005",
-                    "secondary-container": "#4f319c",
-                    "outline": "#87929a",
-                    "on-secondary-fixed": "#21005e",
-                    "on-primary-fixed": "#001e2c",
-                    "tertiary-fixed-dim": "#ffb783",
-                    "surface": "#0f1418",
-                    "inverse-on-surface": "#2c3135",
-                    "tertiary": "#ffc094",
-                    "surface-container-low": "#171c20",
-                    "on-primary-fixed-variant": "#004c69",
-                    "error-container": "#93000a",
-                    "primary-fixed": "#c4e7ff",
-                    "on-surface-variant": "#bdc8d1",
-                    "inverse-primary": "#00668a",
-                    "on-primary-container": "#004965",
-                    "on-tertiary-fixed": "#301400",
-                    "on-secondary": "#381385",
-                    "secondary-fixed-dim": "#cebdff",
-                    "on-tertiary": "#4f2500",
-                    "on-error-container": "#ffdad6",
-                    "inverse-surface": "#dee3e8",
-                    "on-surface": "#dee3e8",
-                    "secondary-fixed": "#e8ddff"
-            },
-            "borderRadius": {
-                    "DEFAULT": "0.25rem",
-                    "lg": "0.5rem",
-                    "xl": "0.75rem",
-                    "full": "9999px"
-            },
-            "spacing": {
-                    "md": "16px",
-                    "lg": "24px",
-                    "xl": "40px",
-                    "sm": "8px",
-                    "container-max": "1280px",
-                    "xs": "4px",
-                    "gutter": "24px",
-                    "unit": "4px"
-            },
-            "fontFamily": {
-                    "h3": ["Syne"],
-                    "h2": ["Syne"],
-                    "code-block": ["JetBrains Mono"],
-                    "label-caps": ["DM Sans"],
-                    "body-md": ["DM Sans"],
-                    "h1": ["Syne"],
-                    "body-lg": ["DM Sans"]
-            },
-            "fontSize": {
-                    "h3": ["24px", {"lineHeight": "1.2", "fontWeight": "800"}],
-                    "h2": ["32px", {"lineHeight": "1.2", "fontWeight": "800"}],
-                    "code-block": ["14px", {"lineHeight": "1.5", "fontWeight": "400"}],
-                    "label-caps": ["12px", {"lineHeight": "1", "letterSpacing": "0.1em", "fontWeight": "700"}],
-                    "body-md": ["16px", {"lineHeight": "1.6", "fontWeight": "400"}],
-                    "h1": ["48px", {"lineHeight": "1.1", "letterSpacing": "-0.02em", "fontWeight": "800"}],
-                    "body-lg": ["18px", {"lineHeight": "1.6", "fontWeight": "400"}]
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>HintForge | Cybernetic DSA Architect</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "secondary-container": "#4f319c",
+                        "secondary": "#cebdff",
+                        "surface-container-lowest": "#0a0f12",
+                        "surface-bright": "#343a3e",
+                        "tertiary": "#ffc094",
+                        "surface-dim": "#0f1418",
+                        "on-surface-variant": "#bdc8d1",
+                        "on-secondary": "#381385",
+                        "surface-variant": "#303539",
+                        "tertiary-container": "#ff9846",
+                        "surface-tint": "#7bd0ff",
+                        "surface": "#0f1418",
+                        "background": "#0f1418",
+                        "primary": "#8ed5ff",
+                        "on-primary": "#00354a",
+                        "primary-container": "#38bdf8",
+                        "on-surface": "#dee3e8",
+                        "surface-container-low": "#171c20",
+                        "outline-variant": "#3e484f",
+                        "surface-container-highest": "#303539",
+                        "error-container": "#93000a",
+                        "on-tertiary": "#4f2500",
+                        "on-background": "#dee3e8",
+                        "outline": "#87929a",
+                        "surface-container": "#1b2024",
+                        "on-error": "#690005"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    fontFamily: {
+                        "code-block": ["JetBrains Mono"],
+                        "label-caps": ["DM Sans"],
+                        "body-lg": ["DM Sans"],
+                        "h3": ["Syne"],
+                        "body-md": ["DM Sans"],
+                        "h2": ["Syne"],
+                        "h1": ["Syne"]
+                    }
+                }
             }
-          },
-        },
-      }
-    </script>
-<style>
-        .glow-sky-400:hover { box-shadow: 0 0 20px rgba(56, 189, 248, 0.4); }
-        .glass-panel { backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
-        .input-glow:focus { box-shadow: 0 0 15px rgba(56, 189, 248, 0.2); }
-        @keyframes float { 0% { transform: translateY(0px); } 50% { transform: translateY(-10px); } 100% { transform: translateY(0px); } }
-        .animate-float { animation: float 3s ease-in-out infinite; }
-        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-    
-        .tab-content { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-        .tab-content.hidden { opacity: 0; transform: translateY(10px); pointer-events: none; position: absolute; }
-        .tab-content.active { opacity: 1; transform: translateY(0); position: relative; }
-        @keyframes bounce-tool { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-15px) rotate(15deg); } }
-        .animate-bounce-tool { animation: bounce-tool 0.6s ease-in-out infinite; }
-        .loading-overlay { backdrop-filter: blur(4px); transition: opacity 0.3s ease; }
-    </style>
-</head>
-<body class="bg-background text-on-background font-body-md overflow-x-hidden min-h-screen">
-<!-- Header / Brand Anchor -->
-<header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 h-16 bg-[#080b12]/80 backdrop-blur-md border-b border-white/10 shadow-[0_0_20px_rgba(56,189,248,0.15)]">
-<div class="font-h3 text-xl md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-violet-500">
-            HintForge
-        </div>
-<div class="flex gap-4">
-<span class="material-symbols-outlined text-slate-400" data-icon="local_fire_department">local_fire_department</span>
-<span class="material-symbols-outlined text-slate-400" data-icon="account_circle">account_circle</span>
-</div>
-</header>
-<main class="min-h-screen flex items-center justify-center pt-24 pb-40 px-4 bg-[#080b12]">
-<!-- Background Ambient Glows -->
-<div class="fixed top-[-10%] left-[-10%] w-[80%] md:w-[40%] h-[80%] md:h-[40%] bg-primary/10 rounded-full blur-[120px] pointer-events-none"></div>
-<div class="fixed bottom-[-10%] right-[-10%] w-[80%] md:w-[40%] h-[80%] md:h-[40%] bg-secondary/10 rounded-full blur-[120px] pointer-events-none"></div>
-<div class="relative w-full max-w-[480px] my-auto">
-<!-- Mascot: ForgeBot -->
-<div class="absolute -top-24 left-1/2 -translate-x-1/2 flex flex-col items-center">
-<div class="relative animate-float">
-<div class="w-20 h-20 bg-surface-container-high rounded-2xl flex items-center justify-center border border-primary/30 shadow-[0_0_30px_rgba(142,213,255,0.2)]">
-<span class="material-symbols-outlined text-4xl text-primary" data-icon="construction" style="font-variation-settings: 'FILL' 1;">construction</span>
-</div>
-<!-- Cheer speech bubble -->
-<div class="absolute -right-24 top-0 bg-white text-black px-4 py-2 rounded-xl text-sm font-bold shadow-lg after:content-[''] after:absolute after:left-0 after:top-1/2 after:-translate-x-full after:-translate-y-1/2 after:border-8 after:border-transparent after:border-r-white">
-                        Let's build! ⚒️
-                    </div>
-</div>
-</div>
-<!-- Auth Card -->
-<div class="glass-panel bg-[#0e1320]/90 rounded-3xl overflow-hidden shadow-2xl relative">
-<!-- Tab Headers -->
-<div class="flex border-b border-white/10">
-<button class="flex-1 py-4 font-h3 text-md text-primary border-b-2 border-primary bg-primary/5 transition-all" id="login-tab-btn" onclick="switchTab('login')">
-            Log In
-        </button>
-<button class="flex-1 py-4 font-h3 text-md text-slate-500 hover:text-on-background hover:bg-white/5 transition-all" id="signup-tab-btn" onclick="switchTab('signup')">
-            Get Started
-        </button>
-</div>
-<div class="p-8">
-<!-- Login Content -->
-<div class="tab-content active" id="login-content">
-<div class="text-center mb-8">
-<h1 class="font-h2 text-on-background mb-2">Welcome Back</h1>
-<p class="font-body-md text-slate-400">Join HintForge to track your progress and master DSA.</p>
-</div>
-<!-- Social Login (Shared) -->
-<div class="grid grid-cols-3 gap-3 mb-8">
-<button class="flex flex-col items-center justify-center gap-2 py-3 px-2 bg-surface-container hover:bg-surface-container-high border border-white/5 rounded-xl transition-all font-label-caps text-[10px] uppercase text-on-surface group">
-<svg class="w-6 h-6" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"></path><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path></svg>
-                    Google
-                </button>
-<button class="flex flex-col items-center justify-center gap-2 py-3 px-2 bg-surface-container hover:bg-surface-container-high border border-white/5 rounded-xl transition-all font-label-caps text-[10px] uppercase text-on-surface group">
-<svg class="w-5 h-5" viewbox="0 0 23 23" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h23v23H0z" fill="#f3f3f3" opacity="0"></path><path d="M1 1h10v10H1z" fill="#f25022"></path><path d="M12 1h10v10H12z" fill="#7fba00"></path><path d="M1 12h10v10H1z" fill="#00a4ef"></path><path d="M12 12h10v10H12z" fill="#ffb900"></path></svg>
-                    Microsoft
-                </button>
-<button class="flex flex-col items-center justify-center gap-2 py-3 px-2 bg-surface-container hover:bg-surface-container-high border border-white/5 rounded-xl transition-all font-label-caps text-[10px] uppercase text-on-surface group">
-<svg class="w-6 h-6 fill-on-background" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.43.372.823 1.102.823 2.222 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg>
-                    GitHub
-                </button>
-</div>
-<div class="relative flex items-center justify-center mb-8">
-<hr class="w-full border-white/5"/>
-<span class="absolute bg-[#0e1320] px-4 font-label-caps text-slate-600">OR</span>
-</div>
-<!-- Auth Form -->
-<form class="space-y-6" onsubmit="return showLoading(event, this)">
-<div class="space-y-2">
-<label class="font-label-caps text-slate-400 ml-1">Email Address</label>
-<div class="relative group">
-<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors" data-icon="alternate_email">alternate_email</span>
-<input class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="dev@hintforge.io" required="" type="email"/>
-</div>
-</div>
-<div class="space-y-2">
-<div class="flex justify-between">
-<label class="font-label-caps text-slate-400 ml-1">Password</label>
-<a class="text-xs text-secondary hover:text-secondary-fixed transition-colors" href="#">Forgot?</a>
-</div>
-<div class="relative group">
-<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors" data-icon="lock">lock</span>
-<input class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="••••••••" required="" type="password"/>
-<span class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 cursor-pointer hover:text-white" data-icon="visibility">visibility</span>
-</div>
-</div>
-<button class="w-full py-4 bg-primary-container text-on-primary-container font-h3 text-lg rounded-xl shadow-[0_0_20px_rgba(56,189,248,0.2)] hover:scale-[1.02] active:scale-[0.98] transition-all glow-sky-400" type="submit">
-                    Enter the Forge
-                </button>
-</form>
-<p class="mt-8 text-center font-body-md text-slate-500">
-                New apprentice? <button class="text-secondary font-bold hover:underline" onclick="switchTab('signup')">Create an account</button>
-</p>
-</div>
-<!-- Sign Up Content -->
-<div class="tab-content hidden" id="signup-content">
-<div class="text-center mb-8">
-<h1 class="font-h2 text-on-background mb-2">Join the Guild</h1>
-<p class="font-body-md text-slate-400">Create your account and start your journey.</p>
-</div>
-<!-- Social Signup (Same) -->
-<div class="grid grid-cols-3 gap-3 mb-8">
-<button class="flex flex-col items-center justify-center gap-2 py-3 px-2 bg-surface-container hover:bg-surface-container-high border border-white/5 rounded-xl transition-all font-label-caps text-[10px] uppercase text-on-surface group"><svg class="w-6 h-6" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"></path><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"></path><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"></path><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"></path></svg>Google</button>
-<button class="flex flex-col items-center justify-center gap-2 py-3 px-2 bg-surface-container hover:bg-surface-container-high border border-white/5 rounded-xl transition-all font-label-caps text-[10px] uppercase text-on-surface group"><svg class="w-5 h-5" viewbox="0 0 23 23" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h23v23H0z" fill="#f3f3f3" opacity="0"></path><path d="M1 1h10v10H1z" fill="#f25022"></path><path d="M12 1h10v10H12z" fill="#7fba00"></path><path d="M1 12h10v10H1z" fill="#00a4ef"></path><path d="M12 12h10v10H12z" fill="#ffb900"></path></svg>Microsoft</button>
-<button class="flex flex-col items-center justify-center gap-2 py-3 px-2 bg-surface-container hover:bg-surface-container-high border border-white/5 rounded-xl transition-all font-label-caps text-[10px] uppercase text-on-surface group"><svg class="w-6 h-6 fill-on-background" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.43.372.823 1.102.823 2.222 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"></path></svg>GitHub</button>
-</div>
-<div class="relative flex items-center justify-center mb-8">
-<hr class="w-full border-white/5"/>
-<span class="absolute bg-[#0e1320] px-4 font-label-caps text-slate-600">OR</span>
-</div>
-<!-- Sign Up Form -->
-<form class="space-y-4" onsubmit="return showLoading(event, this)">
-<div class="space-y-1">
-<label class="font-label-caps text-slate-400 ml-1 text-[10px]">Full Name</label>
-<div class="relative group">
-<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors text-xl" data-icon="person">person</span>
-<input class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="John Doe" required="" type="text"/>
-</div>
-</div>
-<div class="space-y-1">
-<label class="font-label-caps text-slate-400 ml-1 text-[10px]">Email Address</label>
-<div class="relative group">
-<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors text-xl" data-icon="alternate_email">alternate_email</span>
-<input class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="dev@hintforge.io" required="" type="email"/>
-</div>
-</div>
-<div class="space-y-1">
-<label class="font-label-caps text-slate-400 ml-1 text-[10px]">Password</label>
-<div class="relative group">
-<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-primary transition-colors text-xl" data-icon="lock">lock</span>
-<input class="w-full bg-surface-container-low border border-white/10 rounded-xl py-3 pl-12 pr-4 text-on-surface focus:outline-none focus:border-primary/50 input-glow transition-all" placeholder="Create a password" required="" type="password"/>
-</div>
-</div>
-<button class="w-full py-4 bg-primary-container text-on-primary-container font-h3 text-lg rounded-xl shadow-[0_0_20px_rgba(56,189,248,0.2)] hover:scale-[1.02] active:scale-[0.98] transition-all glow-sky-400 mt-2" type="submit">
-                    Begin Crafting
-                </button>
-</form>
-<p class="mt-6 text-center font-body-md text-slate-500">
-                Already a member? <button class="text-secondary font-bold hover:underline" onclick="switchTab('login')">Log in</button>
-</p>
-</div>
-</div>
-<!-- Local Loading Overlay -->
-<div class="absolute inset-0 z-20 bg-background/80 flex items-center justify-center opacity-0 pointer-events-none loading-overlay" id="form-loader">
-<div class="flex flex-col items-center">
-<div class="w-16 h-16 bg-primary/20 rounded-2xl flex items-center justify-center border border-primary/30 animate-bounce-tool">
-<span class="material-symbols-outlined text-3xl text-primary" data-icon="construction" style="font-variation-settings: 'FILL' 1;">construction</span>
-</div>
-<p class="mt-4 font-h3 text-primary text-sm">Preparing the forge...</p>
-</div>
-</div>
-</div>
-</div>
-</main>
-<!-- Footer -->
-<footer class="relative w-full py-6 px-8 flex flex-col md:flex-row justify-between items-center bg-[#080b12] border-t border-white/5 gap-4">
-<div class="font-label-caps text-slate-400">© 2024 HintForge. Master the Machine.</div>
-<div class="flex gap-6">
-<a class="font-label-caps text-slate-600 hover:text-sky-300 transition-colors" href="#">Documentation</a>
-<a class="font-label-caps text-slate-600 hover:text-sky-300 transition-colors" href="#">Privacy</a>
-<a class="font-label-caps text-slate-600 hover:text-sky-300 transition-colors" href="#">Terms</a>
-</div>
-</footer>
-<!-- Success Modal / Loading State (Hidden by default, used for demonstration of 'Forging' animation) -->
-<div id="global-loader" class="fixed inset-0 z-[100] bg-[#080b12]/95 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-500">
-<div class="flex flex-col items-center">
-<div class="relative w-48 h-48 mb-8">
-<div class="absolute inset-0 bg-primary/20 rounded-full blur-3xl animate-pulse"></div>
-<img class="w-full h-full object-contain" data-alt="A futuristic robotic hammer striking a digital anvil amidst a shower of glowing blue binary sparks and data streams. The scene is set in a dark, high-tech industrial forge with neon blue light tracing the edges of the machinery. The atmosphere is intense and productive, emphasizing the master creation of a secure digital key in a modern cyberpunk style." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxHS0cS3PFm2PAbdDHqYJos-fmtc1JfrBT9CNVFWpMAtrTcJcM1OCYzx5mxsTcaHyO6ad7XxvzvAFgpAf3Gtj70VVWVOoT4qvAiTphEeCAjDqfnVKVUM9L6Z1AqX8Ji4jA9BUEeBbI2wVMAx8CpG2mgjV3V72EGyCpSQiUY1WFf5CV-ecDRv94h6AynDernbxCV2GQ3QKnBJFPnF7Wa7vBfsL9Vbuawzqui2JSyHRC--oczOa3_a7NBV75hdZKfK7i9203srIe7A"/>
-</div>
-<h2 class="font-h2 text-on-background text-center">Forging your session...</h2>
-<div class="w-64 h-2 bg-white/5 rounded-full mt-6 overflow-hidden">
-<div class="h-full bg-primary w-2/3 shadow-[0_0_10px_#8ed5ff]"></div>
-</div>
-</div>
-</div>
-<script>
-    function switchTab(tab) {
-        const loginContent = document.getElementById('login-content');
-        const signupContent = document.getElementById('signup-content');
-        const loginBtn = document.getElementById('login-tab-btn');
-        const signupBtn = document.getElementById('signup-tab-btn');
-
-        if (tab === 'signup') {
-            loginContent.classList.remove('active');
-            loginContent.classList.add('hidden');
-            signupContent.classList.remove('hidden');
-            signupContent.classList.add('active');
-            
-            signupBtn.className = 'flex-1 py-4 font-h3 text-md text-primary border-b-2 border-primary bg-primary/5 transition-all';
-            loginBtn.className = 'flex-1 py-4 font-h3 text-md text-slate-500 hover:text-on-background hover:bg-white/5 transition-all';
-        } else {
-            signupContent.classList.remove('active');
-            signupContent.classList.add('hidden');
-            loginContent.classList.remove('hidden');
-            loginContent.classList.add('active');
-
-            loginBtn.className = 'flex-1 py-4 font-h3 text-md text-primary border-b-2 border-primary bg-primary/5 transition-all';
-            signupBtn.className = 'flex-1 py-4 font-h3 text-md text-slate-500 hover:text-on-background hover:bg-white/5 transition-all';
         }
-    }
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .glow-sm { filter: drop-shadow(0 0 8px #38bdf8); }
+        .glass-panel { backdrop-filter: blur(12px); background: rgba(14, 19, 32, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .animate-drop-bounce { animation: dropBounce 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        @keyframes dropBounce { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+    <!-- Separate script tags as requested -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script>
+        const BACKEND_URL = 'https://leetcode-ai-helper.onrender.com';
 
-    async function showLoading(event, form) {
-        if (event) event.preventDefault();
-        const loader = document.getElementById('global-loader');
-        const isSignup = document.getElementById('signup-content').classList.contains('active');
-        const url = isSignup ? '/auth/register' : '/auth/login';
-        
-        // Gather data
-        const formData = {};
-        const inputs = form.querySelectorAll('input');
-        inputs.forEach(input => {
-            const type = input.getAttribute('type');
-            if (type === 'email') formData.email = input.value;
-            if (type === 'password') formData.password = input.value;
-            if (type === 'text') formData.name = input.value;
-        });
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- State Management ---
+            const state = {
+                token: localStorage.getItem('hintforge_token') || '',
+                currentLevel: 0,
+                problemText: '',
+                language: 'C++',
+                timer: 0,
+                timerInterval: null,
+                isProcessing: false
+            };
 
-        try {
-            console.log('🚀 Attempting auth at:', url);
-            loader.classList.remove('opacity-0', 'pointer-events-none');
-            loader.classList.add('opacity-100');
+            // --- Authentication & Initialization ---
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('token')) {
+                state.token = urlParams.get('token');
+                localStorage.setItem('hintforge_token', state.token);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
 
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData)
+            if (!state.token) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            updateStreak();
+
+            // --- API Utilities ---
+            async function fetchWithAuth(endpoint, options = {}) {
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + (localStorage.getItem('hintforge_token') || '')
+                };
+                
+                try {
+                    const response = await fetch(`${BACKEND_URL}${endpoint}`, {
+                        ...options,
+                        headers: { ...headers, ...options.headers }
+                    });
+                    
+                    if (response.status === 401) {
+                        logout();
+                        return;
+                    }
+                    
+                    const data = await response.json();
+                    if (!response.ok) throw new Error(data.error || 'API Error');
+                    return data;
+                } catch (error) {
+                    showError(error.message);
+                    throw error;
+                }
+            }
+
+            function showError(msg) {
+                const banner = document.getElementById('error-banner');
+                const messageEl = document.getElementById('error-message');
+                messageEl.textContent = msg;
+                banner.classList.remove('hidden');
+                setTimeout(() => banner.classList.add('hidden'), 5000);
+            }
+
+            // --- UI Helpers ---
+            function typeWriter(text, element, delay = 10) {
+                element.innerHTML = '';
+                let i = 0;
+                const interval = setInterval(() => {
+                    if (i < text.length) {
+                        element.innerHTML += text.charAt(i) === '\n' ? '<br/>' : text.charAt(i);
+                        i++;
+                    } else {
+                        clearInterval(interval);
+                    }
+                }, delay);
+            }
+
+            function startTimer() {
+                clearInterval(state.timerInterval);
+                state.timer = 0;
+                const display = document.getElementById('solve-timer');
+                state.timerInterval = setInterval(() => {
+                    state.timer++;
+                    const mins = String(Math.floor(state.timer / 60)).padStart(2, '0');
+                    const secs = String(state.timer % 60).padStart(2, '0');
+                    display.textContent = `${mins}:${secs}`;
+                }, 1000);
+            }
+
+            function updateProgressUI(level) {
+                const nodes = [1, 2, 3, 4].map(i => document.getElementById(`node-${i}`));
+                const progressLine = document.getElementById('progress-line');
+                const labels = ["HINT", "DEEP HINT", "APPROACH", "FULL ANSWER"];
+                
+                progressLine.style.width = `${(level - 1) * 33.33}%`;
+                
+                nodes.forEach((node, i) => {
+                    const currentIdx = i + 1;
+                    if (currentIdx < level) {
+                        node.innerHTML = '<span class="material-symbols-outlined text-sm">check</span>';
+                        node.className = 'w-8 h-8 rounded-full bg-transparent border-2 border-sky-400 flex items-center justify-center text-sky-400 glow-sm transition-all';
+                    } else if (currentIdx === level) {
+                        node.innerHTML = `<span class="material-symbols-outlined text-sm">${['lightbulb', 'psychology', 'architecture', 'terminal'][i]}</span>`;
+                        node.className = 'w-8 h-8 rounded-full bg-sky-500/20 border-2 border-sky-400 flex items-center justify-center text-sky-400 scale-110 glow-sm transition-all';
+                    } else {
+                        node.innerHTML = `<span class="material-symbols-outlined text-sm">${['lightbulb', 'psychology', 'architecture', 'terminal'][i]}</span>`;
+                        node.className = 'w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 transition-all';
+                    }
+                });
+                document.getElementById('current-phase-label').textContent = `CURRENT: ${labels[level - 1]}`;
+            }
+
+            function toggleLoading(isLoading, btnText = 'INITIALIZE ARCHITECT') {
+                const btn = document.getElementById('start-forge');
+                const loader = document.getElementById('forge-loading');
+                state.isProcessing = isLoading;
+                btn.disabled = isLoading;
+                btn.textContent = isLoading ? 'PROCESSING...' : btnText;
+                if (isLoading) loader.classList.remove('hidden');
+                else loader.classList.add('hidden');
+            }
+
+            // --- Core Logic ---
+            async function startForge() {
+                const text = document.getElementById('problem-input').value.trim();
+                if (!text) return showError('Please paste a problem description');
+                
+                state.problemText = text;
+                document.getElementById('state-idle').classList.add('hidden');
+                document.getElementById('forge-area').classList.remove('hidden');
+                toggleLoading(true);
+
+                try {
+                    const [difficultyData, hintData] = await Promise.all([
+                        fetchWithAuth('/detect-difficulty', {
+                            method: 'POST',
+                            body: JSON.stringify({ problem: btoa(unescape(encodeURIComponent(text))) })
+                        }),
+                        fetchWithAuth('/ask-ai', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                problem: btoa(unescape(encodeURIComponent(text))),
+                                hintLevel: 1,
+                                language: state.language
+                            })
+                        })
+                    ]);
+
+                    const badge = document.getElementById('difficulty-badge');
+                    const diff = difficultyData.difficulty.toLowerCase();
+                    badge.textContent = diff.toUpperCase();
+                    startTimer();
+                    state.currentLevel = 1;
+                    updateProgressUI(1);
+                    renderHintCard(1, hintData.response);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    toggleLoading(false);
+                }
+            }
+
+            async function goToLevel(lvl, customLang = null) {
+                if (state.isProcessing || !state.problemText) return;
+                const lang = customLang || state.language;
+                state.language = lang;
+
+                toggleLoading(true, 'FORGING LEVEL ' + lvl + '...');
+                try {
+                    const data = await fetchWithAuth('/ask-ai', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            problem: btoa(unescape(encodeURIComponent(state.problemText))),
+                            hintLevel: lvl,
+                            language: lang
+                        })
+                    });
+
+                    state.currentLevel = lvl;
+                    updateProgressUI(lvl);
+                    
+                    if (lvl === 4) handleLevel4(data.response);
+                    else renderHintCard(lvl, data.response);
+                } catch (e) {
+                    console.error(e);
+                } finally {
+                    toggleLoading(false);
+                }
+            }
+
+            function renderHintCard(lvl, content) {
+                const anchor = document.getElementById('level-card-anchor');
+                anchor.className = 'transition-all duration-500 opacity-100 translate-y-0';
+                const colors = ['#38bdf8', '#a78bfa', '#fb923c'];
+                const titles = ['Initial Insight', 'Nuanced Perspective', 'Strategic Blueprint'];
+                const icons = ['lightbulb', 'psychology', 'architecture'];
+                
+                anchor.innerHTML = `
+                    <div class="glass-panel p-8 rounded-2xl relative overflow-hidden transition-all duration-700" style="border-left: 4px solid ${colors[lvl-1]}">
+                        <div class="flex items-center gap-4 mb-6">
+                            <span class="material-symbols-outlined text-3xl" style="color: ${colors[lvl-1]}">${icons[lvl-1]}</span>
+                            <h3 class="font-h3 text-white uppercase tracking-tighter">${titles[lvl-1]}</h3>
+                        </div>
+                        <div class="font-body-lg text-slate-300 leading-relaxed min-h-[100px]" id="hint-content"></div>
+                        <div class="mt-8 flex justify-end">
+                            <button class="flex items-center gap-2 font-syne font-bold text-xs uppercase tracking-[0.2em] px-6 py-3 rounded-full border transition-all hover:scale-105 active:scale-95" id="next-btn" style="color: ${colors[lvl-1]}; border-color: ${colors[lvl-1]}40; background: ${colors[lvl-1]}10">
+                                ${lvl === 3 ? 'Reveal Answer ⚡' : 'Go Deeper →'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                typeWriter(content, document.getElementById('hint-content'));
+                document.getElementById('next-btn').onclick = () => goToLevel(lvl + 1);
+            }
+
+            function handleLevel4(content) {
+                const anchor = document.getElementById('level-card-anchor');
+                anchor.className = 'transition-all duration-500 opacity-100 translate-y-0';
+
+                // Fixed parsing logic
+                const dryRunPart = content.split('##CODE##')[0].replace('##DRY_RUN##', '').trim();
+                const codePart = content.split('##CODE##')[1] ? content.split('##CODE##')[1].trim() : '';
+
+                anchor.innerHTML = `
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 h-[600px] animate-drop-bounce">
+                        <div class="glass-panel p-6 rounded-xl overflow-y-auto flex flex-col" style="border-top: 4px solid #f43f5e">
+                            <h4 class="font-syne font-bold text-xs text-rose-400 mb-4 tracking-widest uppercase">The Dry Run</h4>
+                            <div class="font-code-block text-sm text-slate-400 leading-relaxed whitespace-pre-wrap" id="dry-run-content"></div>
+                        </div>
+                        <div class="glass-panel p-6 rounded-xl overflow-hidden flex flex-col bg-[#0e1320]" style="border-top: 4px solid #f43f5e">
+                            <div class="flex justify-between items-center mb-4">
+                                <div class="flex gap-2" id="lang-pills">
+                                    ${['Python', 'Java', 'C++', 'JS'].map(l => `
+                                        <button class="px-3 py-1 rounded-full text-[10px] font-bold font-label-caps border transition-all ${l === state.language ? 'bg-rose-500/20 border-rose-500 text-rose-400' : 'border-white/10 text-slate-500 hover:text-white'}" data-lang="${l}">
+                                            ${l}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                                <button class="text-slate-500 hover:text-white transition-all flex items-center gap-1" id="copy-code">
+                                    <span class="material-symbols-outlined text-sm">content_copy</span>
+                                    <span class="text-[10px] font-bold uppercase tracking-widest">Copy</span>
+                                </button>
+                            </div>
+                            <div class="flex-grow bg-black/40 rounded-lg p-4 font-code-block text-sm text-rose-200/80 overflow-y-auto">
+                                <pre><code id="code-content"></code></pre>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                typeWriter(dryRunPart, document.getElementById('dry-run-content'));
+                document.getElementById('code-content').textContent = codePart.replace(/```[a-z]*\n?/g, '').replace(/```/g, '');
+
+                confetti({
+                    particleCount: 150,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#38bdf8', '#f43f5e', '#ffffff']
+                });
+
+                fetchWithAuth('/auth/increment-solved', { method: 'POST' }).catch(() => {});
+
+                document.querySelectorAll('#lang-pills button').forEach(btn => {
+                    btn.onclick = () => goToLevel(4, btn.dataset.lang);
+                });
+
+                document.getElementById('copy-code').onclick = function() {
+                    const code = document.getElementById('code-content').textContent;
+                    navigator.clipboard.writeText(code).then(() => {
+                        const originalHtml = this.innerHTML;
+                        this.innerHTML = '<span class="text-green-400 text-[10px] font-bold">✅ COPIED!</span>';
+                        setTimeout(() => this.innerHTML = originalHtml, 2000);
+                    });
+                };
+            }
+
+            function updateStreak() {
+                document.getElementById('streak-counter').textContent = `ACTIVE STREAK`;
+            }
+
+            function reset() {
+                clearInterval(state.timerInterval);
+                state.timer = 0;
+                state.currentLevel = 0;
+                state.problemText = '';
+                document.getElementById('problem-input').value = '';
+                document.getElementById('solve-timer').textContent = '00:00';
+                document.getElementById('difficulty-badge').textContent = 'SCANNING...';
+                document.getElementById('state-idle').classList.remove('hidden');
+                document.getElementById('forge-area').classList.add('hidden');
+                document.getElementById('level-card-anchor').innerHTML = '';
+                updateProgressUI(1);
+            }
+
+            function logout() {
+                localStorage.removeItem('hintforge_token');
+                window.location.href = 'login.html';
+            }
+
+            // --- Event Listeners ---
+            document.getElementById('start-forge').addEventListener('click', startForge);
+            document.getElementById('nav-hint').addEventListener('click', () => state.problemText && goToLevel(1));
+            document.getElementById('nav-deep').addEventListener('click', () => state.problemText && goToLevel(2));
+            document.getElementById('nav-approach').addEventListener('click', () => state.problemText && goToLevel(3));
+            document.getElementById('nav-answer').addEventListener('click', () => state.problemText && goToLevel(4));
+            
+            // Logout
+            document.querySelector('.material-symbols-outlined[data-icon="account_circle"]')?.addEventListener('click', logout);
+            document.querySelector('.material-symbols-outlined.account_circle')?.addEventListener('click', logout); // fallback
+            // Alternative logout targeting
+            document.querySelectorAll('.material-symbols-outlined').forEach(el => {
+                if (el.textContent === 'account_circle') el.addEventListener('click', logout);
             });
 
-            const result = await response.json();
-            console.log('📦 Server result:', result);
-            
-            if (response.ok && result.token) {
-                console.log('✅ Success! Saving session and redirecting...');
-                localStorage.setItem('forge_token', result.token);
-                localStorage.setItem('forge_user', JSON.stringify(result.user));
-                localStorage.setItem('forge_authenticated', 'true');
-                
-                setTimeout(() => {
-                    window.location.href = '/app.html';
-                }, 2000);
-            } else {
-                alert('Forge Error: ' + (result.error || 'Authentication failed'));
-                loader.classList.add('opacity-0', 'pointer-events-none');
-                loader.classList.remove('opacity-100');
-            }
-        } catch (error) {
-            console.error('❌ Auth error:', error);
-            alert('Connection Error: Is the backend server running? Check console for details.');
-            loader.classList.add('opacity-0', 'pointer-events-none');
-            loader.classList.remove('opacity-100');
-        }
-        
-        return false;
-    }
-</script></body></html>
+            // Reset
+            document.querySelector('button.bg-primary-container')?.addEventListener('click', reset);
+            document.querySelector('.text-sky-400.font-syne')?.addEventListener('click', reset);
+        });
+    </script>
+</head>
+<body class="bg-background text-on-background font-body-md overflow-hidden h-screen">
+    <nav class="fixed top-0 w-full z-50 flex justify-between items-center px-6 h-16 bg-[#0e1320]/80 backdrop-blur-xl border-b border-white/10 shadow-[0_0_20px_rgba(56,189,248,0.15)]">
+        <div class="flex items-center gap-4">
+            <span class="font-syne tracking-tighter text-2xl font-bold text-sky-400 uppercase cursor-pointer">HintForge</span>
+            <div class="h-6 w-[1px] bg-white/10 mx-2"></div>
+            <div class="flex items-center gap-2 bg-surface-container-high px-3 py-1 rounded-full border border-white/5">
+                <span class="material-symbols-outlined text-sm text-tertiary">local_fire_department</span>
+                <span class="text-xs font-bold font-label-caps" id="streak-counter">STREAK</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-6">
+            <div class="hidden md:flex gap-4">
+                <span class="text-sky-400 font-bold font-syne uppercase text-xs tracking-widest cursor-pointer hover:text-sky-300 transition-all">Lab</span>
+                <span class="text-slate-400 font-syne uppercase text-xs tracking-widest cursor-pointer hover:text-sky-300 transition-all">Archives</span>
+            </div>
+            <div class="flex gap-4">
+                <span class="material-symbols-outlined text-slate-400 cursor-pointer hover:text-sky-300">volume_up</span>
+                <span class="material-symbols-outlined text-slate-400 cursor-pointer hover:text-sky-300" title="Logout">account_circle</span>
+            </div>
+        </div>
+    </nav>
+
+    <aside class="fixed left-0 top-16 h-[calc(100vh-64px)] z-40 flex flex-col justify-between bg-[#0e1320]/60 backdrop-blur-lg border-r border-white/10 w-20 md:w-64">
+        <div class="flex flex-col py-6">
+            <div class="px-6 mb-8">
+                <div class="flex items-center gap-3 mb-2">
+                    <img alt="User" class="w-8 h-8 rounded-full border border-sky-500/30" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA096RPQwzcDpATvAa66x3mG8qgcl0xhvQFC5z0wZgJc2j1yyUvku2g4mMqa3RN0hdJsN7atcjtVeONhGNooewhEt3rTcy4OnGIObQ1YonIFDwiZ2H4WQCA1M14HtP_LOceTPJGfvHu0_SM5dizEWTb3unFPpp7du0_nTixb5Il6yhZP4uPeJ_rRuqHAYEL1iXTTsJBX1CcWxl1XJpxov2iR-39xU875A1mCD0yD5k9Pf81Ewe_4ToV4xu3ulSXtdf8fftkEUdoHA"/>
+                    <div class="hidden md:block">
+                        <p class="text-xs font-syne font-black text-sky-400 uppercase tracking-tighter">Level Progress</p>
+                        <p class="text-[10px] text-slate-500 font-label-caps" id="current-phase-label">CURRENT: HINT</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="flex flex-col gap-1">
+                <div class="flex items-center gap-4 text-slate-500 py-4 px-6 hover:bg-white/5 hover:text-sky-200 transition-all cursor-pointer" id="nav-hint">
+                    <span class="material-symbols-outlined">lightbulb</span>
+                    <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Hint</span>
+                </div>
+                <div class="flex items-center gap-4 text-slate-500 py-4 px-6 hover:bg-white/5 hover:text-sky-200 transition-all cursor-pointer" id="nav-deep">
+                    <span class="material-symbols-outlined">psychology</span>
+                    <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Deep Hint</span>
+                </div>
+                <div class="flex items-center gap-4 text-slate-500 py-4 px-6 hover:bg-white/5 hover:text-sky-200 transition-all cursor-pointer" id="nav-approach">
+                    <span class="material-symbols-outlined">architecture</span>
+                    <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Approach</span>
+                </div>
+                <div class="flex items-center gap-4 text-slate-500 py-4 px-6 hover:bg-white/5 hover:text-sky-200 transition-all cursor-pointer" id="nav-answer">
+                    <span class="material-symbols-outlined">terminal</span>
+                    <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Full Answer</span>
+                </div>
+            </nav>
+        </div>
+        <div class="pb-8">
+            <div class="px-6 mb-6">
+                <button class="w-full bg-primary-container text-on-primary-fixed py-3 rounded-lg font-syne font-bold text-xs tracking-widest hover:shadow-[0_0_15px_rgba(56,189,248,0.4)] transition-all active:scale-95">
+                    SOLVE NOW
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <main class="ml-20 md:ml-64 pt-16 h-full overflow-y-auto bg-[#080b12] relative">
+        <div class="max-w-6xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 pb-32">
+            <div class="lg:col-span-4 space-y-6">
+                <div class="glass-panel p-6 rounded-xl">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="bg-secondary-container/20 text-secondary text-[10px] font-bold px-2 py-1 rounded border border-secondary/30 font-label-caps" id="difficulty-badge">SCANNING...</span>
+                        <div class="text-sky-400 font-code-block text-sm" id="solve-timer">00:00</div>
+                    </div>
+                    <h1 class="font-h2 text-on-surface mb-4 leading-tight">Forge Solution</h1>
+                    <textarea class="w-full h-64 bg-transparent border border-white/5 rounded-lg p-4 font-code-block text-sm text-slate-400 focus:outline-none focus:border-sky-400/50 transition-colors resize-none placeholder:text-slate-700" id="problem-input" placeholder="Paste the LeetCode problem text here..."></textarea>
+                    <button class="mt-4 w-full bg-sky-500/10 border border-sky-500/50 text-sky-400 py-3 rounded-lg font-syne font-bold text-xs tracking-widest hover:bg-sky-500/20 transition-all" id="start-forge">
+                        INITIALIZE ARCHITECT
+                    </button>
+                </div>
+                <div class="glass-panel p-6 rounded-xl border-dashed border-white/5">
+                    <div class="flex justify-between relative px-2">
+                        <div class="absolute top-4 left-6 right-6 h-[2px] bg-white/5 -z-0">
+                            <div class="h-full bg-sky-400 w-0 transition-all duration-700" id="progress-line"></div>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center gap-2" id="node-1">
+                            <div class="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 transition-all">
+                                <span class="material-symbols-outlined text-sm">lightbulb</span>
+                            </div>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center gap-2" id="node-2">
+                            <div class="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 transition-all">
+                                <span class="material-symbols-outlined text-sm">psychology</span>
+                            </div>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center gap-2" id="node-3">
+                            <div class="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 transition-all">
+                                <span class="material-symbols-outlined text-sm">architecture</span>
+                            </div>
+                        </div>
+                        <div class="relative z-10 flex flex-col items-center gap-2" id="node-4">
+                            <div class="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-slate-500 transition-all">
+                                <span class="material-symbols-outlined text-sm">terminal</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="lg:col-span-8">
+                <div class="relative min-h-[500px]" id="canvas-container">
+                    <div class="flex flex-col items-center justify-center h-full text-center p-12" id="state-idle">
+                        <h2 class="font-h1 text-white mb-4">Forge Your Solution</h2>
+                        <p class="font-body-lg text-slate-500 max-w-md">Input your LeetCode challenge on the left. Our architect will guide you through progressive logic layers.</p>
+                    </div>
+                    <div class="hidden space-y-6" id="forge-area">
+                        <div id="level-card-anchor"></div>
+                        <div class="hidden flex flex-col items-center py-12" id="forge-loading">
+                            <span class="material-symbols-outlined text-6xl text-sky-400 animate-pulse mb-4">lightbulb</span>
+                            <p class="font-syne font-bold text-sky-400 animate-pulse tracking-widest uppercase">Decrypting Logic...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] bg-error-container border border-error/20 px-6 py-3 rounded-full hidden flex items-center gap-3" id="error-banner">
+        <span class="material-symbols-outlined text-error">report</span>
+        <span class="text-on-error-container font-label-caps text-xs" id="error-message">Error encountered.</span>
+    </div>
+</body>
+</html>

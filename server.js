@@ -27,24 +27,52 @@ const PORT = process.env.PORT || 5000;
 
 console.log("🚀 Starting Forge Backend OVERHAUL...");
 
-// --- Connect to MongoDB ---
-let dbError = null;
-const MONGO_URI = process.env.MONGO_URI;
+// --- MongoDB URI Validation ---
+const validateMongoURI = (uri) => {
+  if (!uri) return { valid: false, reason: "MONGO_URI is missing" };
+  if (!uri.startsWith("mongodb+srv://")) return { valid: false, reason: "Must start with 'mongodb+srv://'" };
+  if (uri.includes("<password>")) return { valid: false, reason: "Contains placeholder '<password>'" };
+  
+  // Check for DB name: mongodb+srv://user:pass@host/dbname?options
+  const pathPart = uri.split("/")[3] || "";
+  const dbName = pathPart.split("?")[0];
+  if (!dbName) return { valid: false, reason: "Database name missing in URI path (e.g., ...mongodb.net/forge_db)" };
+  
+  return { valid: true, dbName };
+};
 
-if (!MONGO_URI) {
-  console.error("🔥 FATAL: MONGO_URI is missing in environment variables!");
+const MONGO_URI = process.env.MONGO_URI;
+const uriStatus = validateMongoURI(MONGO_URI);
+
+if (!uriStatus.valid) {
+  console.error(`🔥 FATAL: Invalid MONGO_URI - ${uriStatus.reason}`);
+  const maskedURI = MONGO_URI ? MONGO_URI.replace(/:([^@]+)@/, ":****@") : "undefined";
+  console.log(`💡 Provided URI: ${maskedURI}`);
 }
 
-mongoose.connect(MONGO_URI)
-  .then(() => {
-    console.log("✅ MongoDB Connected Successfully");
-    dbError = null;
-  })
-  .catch(err => {
-    dbError = err.message;
-    console.error("🔥 MongoDB Connection Error:", err.message);
-    console.log("💡 Check your database user password and ensure 0.0.0.0/0 is whitelisted.");
-  });
+// --- Connect to MongoDB with Retry ---
+let dbState = "disconnected";
+const connectWithRetry = async (attempt = 1) => {
+  if (!uriStatus.valid) return;
+
+  try {
+    console.log(`🔌 Attempting MongoDB connection (Attempt ${attempt}/3)...`);
+    await mongoose.connect(MONGO_URI);
+    console.log(`✅ MongoDB Connected to ${uriStatus.dbName}`);
+    dbState = "connected";
+  } catch (err) {
+    console.error(`❌ MongoDB Connection Error (Attempt ${attempt}):`, err.message);
+    if (attempt < 3) {
+      console.log("🔄 Retrying in 5 seconds...");
+      setTimeout(() => connectWithRetry(attempt + 1), 5000);
+    } else {
+      console.error("🔥 Max connection attempts reached. Manual intervention required.");
+      dbState = "error";
+    }
+  }
+};
+
+connectWithRetry();
 
 // --- Middleware ---
 // IMPORTANT: express.json() MUST be before routes
@@ -52,7 +80,6 @@ app.use(express.json());
 app.use(cookieParser());
 
 const allowedOrigins = [
-  process.env.CLIENT_URL,
   "https://leetcode-ai-helper.vercel.app",
   "https://leetcode-ai-helper.onrender.com",
   "http://localhost:5173",
@@ -64,7 +91,7 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error(`CORS blocked for: ${origin}`));
+      callback(null, false); // Blocked but won't crash
     }
   },
   credentials: true,
@@ -136,9 +163,9 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
 // --- Status/Health Route ---
 app.get("/health", (req, res) => {
   res.json({
-    status: "Forge Systems Online",
-    db_state: mongoose.connection.readyState, // 0: disc, 1: conn, 2: connecting
-    db_error: dbError || "None"
+    status: "ok",
+    mongodb: dbState,
+    timestamp: new Date()
   });
 });
 
@@ -334,54 +361,85 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 app.post("/ask-ai", async (req, res) => {
   try {
     const { problem, hintLevel, language } = req.body;
+    if (!problem) return res.status(400).json({ error: "Problem description is required." });
+
     let decodedProblem = "";
     try {
       decodedProblem = Buffer.from(problem, "base64").toString("utf-8");
-    } catch { decodedProblem = problem; }
+    } catch { 
+      decodedProblem = problem; 
+    }
 
-    const systemPrompt = `You are HintForge, a professional DSA tutor.
-    ${hintLevel == 4 ? "Return response in EXACTLY this format (no extra text, no markdown backticks):" : "Help the user with a DSA problem."}
-    If the problem is not about DSA, strictly return: "⚠️ HintForge only helps with DSA problems..."`;
+    const systemPrompt = `You are HintForge, a world-class DSA tutor.
+    RULES:
+    1. If the problem is NOT about Data Structures and Algorithms (DSA), strictly return: "⚠️ HintForge only helps with DSA problems. Please provide a coding challenge."
+    2. If hintLevel is 4, you MUST return the response with exactly these two sections:
+       ##DRY_RUN##
+       [Step-by-step logic and dry run here]
+       
+       ##CODE##
+       [Complete solution in ${language || "Javascript"} here]
+    3. For hintLevels 1-3, provide concise hints without full code.
+    4. Never include extra conversational filler.`;
 
-    let userPrompt = "";
-    if (hintLevel == 1) userPrompt = `Tiny hint: ${decodedProblem}`;
-    else if (hintLevel == 2) userPrompt = `Hint with pattern name: ${decodedProblem}`;
-    else if (hintLevel == 3) userPrompt = `Conceptual approach: ${decodedProblem}`;
-    else if (hintLevel == 4) userPrompt = `Full solution in ${language}: ${decodedProblem}`;
+    let userPrompt = `Hint Level: ${hintLevel}\nProblem: ${decodedProblem}`;
 
     const completion = await groq.chat.completions.create({
-      messages: [{ role: "system", content: systemPrompt }, { role: "user", content: userPrompt }],
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt }
+      ],
       model: "llama-3.3-70b-versatile",
-      max_tokens: 2048
+      max_tokens: 2048,
+      temperature: 0.3
     });
 
-    res.json({ response: completion.choices[0].message.content });
+    const aiResponse = completion.choices[0].message.content;
+    res.json({ response: aiResponse });
+
   } catch (err) {
-    res.status(500).json({ error: "AI Forge error." });
+    console.error("🔥 AI FORGE ERROR:", err);
+    res.status(500).json({ error: "The AI Forge is cooling down. Please try again." });
   }
 });
 
 app.post("/detect-difficulty", async (req, res) => {
   try {
     const { problem } = req.body;
-    let decodedProblem = Buffer.from(problem, "base64").toString("utf-8");
+    if (!problem) return res.status(400).json({ error: "Problem description required." });
+
+    let decodedProblem = "";
+    try {
+      decodedProblem = Buffer.from(problem, "base64").toString("utf-8");
+    } catch { 
+      decodedProblem = problem; 
+    }
+
     const completion = await groq.chat.completions.create({
-      messages: [{ role: "user", content: `Classify as Easy, Medium, or Hard: ${decodedProblem}` }],
+      messages: [{ role: "user", content: `Classify this DSA problem as exactly one word: "Easy", "Medium", or "Hard". Problem: ${decodedProblem}` }],
       model: "llama-3.3-70b-versatile"
     });
-    const difficulty = completion.choices[0].message.content.trim().replace(/[^a-zA-Z]/g, "");
-    res.json({ difficulty });
+
+    const difficulty = completion.choices[0].message.content.trim().split(" ")[0].replace(/[^a-zA-Z]/g, "");
+    res.json({ difficulty: ["Easy", "Medium", "Hard"].includes(difficulty) ? difficulty : "Medium" });
+
   } catch (err) {
-    res.status(500).json({ error: "Detection failed." });
+    console.error("🔥 DIFFICULTY DETECTION ERROR:", err);
+    res.status(500).json({ error: "Difficulty assessment failed." });
   }
 });
 
 // --- Final Config ---
-app.use((req, res) => res.status(404).json({ error: "Forge route not found." }));
+app.use((req, res) => {
+  res.status(404).json({ error: "Forge route not found." });
+});
 
 app.use((err, req, res, next) => {
   console.error("🔥 GLOBAL FORGE ERROR:", err.stack);
-  res.status(500).json({ error: "Something went wrong in the Forge." });
+  res.status(500).json({ 
+    error: "Something went wrong in the Forge.",
+    message: process.env.NODE_ENV === "development" ? err.message : "Internal Server Error"
+  });
 });
 
 app.listen(PORT, () => console.log(`🚀 Forge Cooling Systems online at port ${PORT}`));
