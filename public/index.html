@@ -68,6 +68,12 @@ tailwind.config = {
     </div>
   </div>
   <div class="flex items-center gap-4">
+    <!-- ── Stitch Pipeline link ── NEW ── -->
+    <a href="stitch.html"
+       class="flex items-center gap-1.5 text-xs font-bold font-syne uppercase tracking-widest px-3 py-1.5 rounded-lg border border-sky-500/30 text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 transition-all">
+      <span class="material-symbols-outlined text-sm">database</span>
+      Pipelines
+    </a>
     <span class="text-sky-400 font-bold font-syne uppercase text-xs tracking-widest cursor-pointer hover:text-sky-300 transition-all" id="nav-lab">Lab</span>
     <button onclick="handleLogout()" class="text-slate-400 hover:text-red-400 transition-all" title="Logout">
       <span class="material-symbols-outlined">logout</span>
@@ -107,6 +113,11 @@ tailwind.config = {
         <span class="material-symbols-outlined">terminal</span>
         <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Full Answer</span>
       </div>
+      <!-- ── Stitch sidebar link ── NEW ── -->
+      <a href="stitch.html" class="flex items-center gap-4 text-slate-500 py-4 px-6 hover:bg-white/5 hover:text-sky-200 transition-all cursor-pointer">
+        <span class="material-symbols-outlined">database</span>
+        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Pipelines</span>
+      </a>
     </nav>
   </div>
   <div class="pb-8">
@@ -207,14 +218,12 @@ tailwind.config = {
 </div>
 
 <script>
-  const BACKEND = 'https://leetcode-ai-helper.onrender.com';
+  const BACKEND = '';  // same-origin — served by Express
 
-  // Redirect to login if no token
   if (!localStorage.getItem('hintforge_token')) {
     window.location.href = 'login.html';
   }
 
-  // Handle OAuth token from URL
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.has('token')) {
     localStorage.setItem('hintforge_token', urlParams.get('token'));
@@ -292,7 +301,6 @@ tailwind.config = {
 
     document.getElementById('current-phase-label').textContent = `CURRENT: ${labels[level-1]}`;
 
-    // Update sidebar active state
     ['nav-hint','nav-deep','nav-approach','nav-answer'].forEach((id, i) => {
       const el = document.getElementById(id);
       if (i + 1 === level) {
@@ -350,17 +358,19 @@ tailwind.config = {
     try {
       const encoded = btoa(unescape(encodeURIComponent(text)));
 
-      // Run both in parallel
       const [diffData, hintData] = await Promise.all([
         apiCall(`${BACKEND}/detect-difficulty`, { problem: encoded }).catch(() => ({ difficulty: 'Unknown' })),
         apiCall(`${BACKEND}/ask-ai`, { problem: encoded, hintLevel: 1, language: state.language })
       ]);
 
-      // Update difficulty badge
       const badge = document.getElementById('difficulty-badge');
       const diff = (diffData.difficulty || 'unknown').toLowerCase();
       badge.textContent = diff.toUpperCase();
-      const colorMap = { easy: 'text-green-400 bg-green-500/10 border-green-500/50', medium: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/50', hard: 'text-red-400 bg-red-500/10 border-red-500/50' };
+      const colorMap = {
+        easy: 'text-green-400 bg-green-500/10 border-green-500/50',
+        medium: 'text-yellow-400 bg-yellow-500/10 border-yellow-500/50',
+        hard: 'text-red-400 bg-red-500/10 border-red-500/50'
+      };
       badge.className = `text-[10px] font-bold px-2 py-1 rounded border font-label-caps ${colorMap[diff] || 'text-slate-400 bg-slate-500/10 border-slate-500/50'}`;
 
       startTimer();
@@ -454,21 +464,17 @@ tailwind.config = {
     typeWriter(dryRun, document.getElementById('dry-run-content'));
     document.getElementById('code-content').textContent = code;
 
-    // Confetti!
     confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#38bdf8','#f43f5e','#ffffff'] });
 
-    // Increment solved
     fetch(`${BACKEND}/auth/increment-solved`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${state.token}` }
     }).catch(() => {});
 
-    // Language pills
     document.querySelectorAll('.lang-pill').forEach(btn => {
       btn.onclick = () => goToLevel(4, btn.dataset.lang);
     });
 
-    // Copy button
     document.getElementById('copy-code').onclick = function() {
       const code = document.getElementById('code-content').textContent;
       navigator.clipboard.writeText(code).then(() => {
@@ -506,11 +512,9 @@ tailwind.config = {
     document.getElementById('start-forge').style.opacity = '1';
   }
 
-  // Event Listeners
   document.getElementById('start-forge').addEventListener('click', startForge);
   document.getElementById('nav-lab').addEventListener('click', reset);
 
-  // Enter key in textarea
   document.getElementById('problem-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.ctrlKey) startForge();
   });
