@@ -46,7 +46,7 @@ HintForge is the middle ground: **AI-powered hints that guide your thinking with
 **Backend**
 - Node.js + Express.js
 - MongoDB + Mongoose
-- OpenAI API (GPT-4)
+- Groq API (LLaMA 3 — fast inference)
 - Passport.js (Google OAuth 2.0)
 - JWT (jsonwebtoken) + bcryptjs
 - Express rate-limiter
