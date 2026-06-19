@@ -383,36 +383,61 @@ app.post("/detect-difficulty", async (req, res) => {
 // STITCH MCP ROUTES  ← NEW
 // =============================================================
 
-const ANTHROPIC_API   = "https://api.anthropic.com/v1/messages";
-const ANTHROPIC_MODEL = "claude-sonnet-4-20250514";
-const STITCH_API_KEY  = process.env.STITCH_API_KEY || "AQ.Ab8RN6L-cOKnzTRQycoOvfzTFYGEHQDRVh5_Lpb9VepNNM0lxA";
+const STITCH_API_KEY  = process.env.STITCH_API_KEY || "AQ.Ab8RN6LiHPRWxEBYOhNDUma4PMkVQWadR1dh_Ax_9NV3Z_Stdg";
 const STITCH_MCP_URL  = process.env.STITCH_MCP_URL || "https://stitch.googleapis.com/mcp";
 
-const STITCH_MCP_SERVER = {
-  type: "url",
-  url: STITCH_MCP_URL,
-  name: "stitch",
-  headers: { "X-Goog-Api-Key": STITCH_API_KEY }
-};
+const STITCH_SYSTEM_PROMPT = `You are a world-class UI/UX Design Assistant connected to Google Stitch via MCP.
+You help users manage and build their frontend UI designs, screens, variants, and design systems for HintForge.
+Use the Stitch MCP tools to fetch and manipulate real project design data (like listing projects, fetching screen details, generating screens, creating screen variants, and updating design systems) whenever relevant to the user's request.
+Provide beautiful, detailed descriptions of designs, screens, and variants. If you are generating a screen or editing screens, explain the design choices you made.
+Always keep track of the projectId you are working with. The default or active project is usually the HintForge AI Dashboard (projects/11628706599933815741). If the user asks for design systems, projects, or screens, call the appropriate tools to fetch the actual live data.`;
 
-const STITCH_SYSTEM_PROMPT = `You are an expert data engineering assistant connected to Google Stitch via MCP.
-You help users manage their Stitch data pipelines, sources, destinations, and syncs.
-Use the Stitch MCP tools to fetch real data whenever relevant to the user's question.
-Be concise, precise, and highlight any errors or warnings prominently.
-When displaying lists, use clear formatting. Dates should be human-readable.`;
+async function callStitchMCP(method, params = {}) {
+  const res = await fetch(STITCH_MCP_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": STITCH_API_KEY
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: Date.now(),
+      method: method,
+      params: params
+    })
+  });
+  if (!res.ok) {
+    throw new Error(`Stitch MCP HTTP error: ${res.status}`);
+  }
+  const data = await res.json();
+  if (data.error) {
+    throw new Error(data.error.message || JSON.stringify(data.error));
+  }
+  return data.result;
+}
 
 // Stitch dashboard health
-app.get("/api/health", (req, res) => {
+app.get("/api/health", async (req, res) => {
+  let stitchStatus = "disconnected";
+  try {
+    const result = await callStitchMCP("tools/list");
+    if (result && result.tools) {
+      stitchStatus = "connected";
+    }
+  } catch (err) {
+    console.error("Stitch health check failed:", err.message);
+  }
+  
   res.json({
     status: "ok",
     mongodb: dbState,
-    model: ANTHROPIC_MODEL,
-    stitch_mcp: STITCH_MCP_URL,
+    model: "llama-3.3-70b-versatile",
+    stitch_mcp: stitchStatus,
     timestamp: new Date().toISOString()
   });
 });
 
-// Chat — proxies to Anthropic with Stitch MCP attached (API key stays server-side)
+// Chat — proxies to Groq with Stitch MCP tools
 app.post("/api/chat", async (req, res) => {
   const { messages } = req.body;
 
@@ -420,30 +445,131 @@ app.post("/api/chat", async (req, res) => {
     return res.status(400).json({ error: "messages array is required." });
   }
 
-  try {
-    const response = await fetch(ANTHROPIC_API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: ANTHROPIC_MODEL,
-        max_tokens: 1000,
-        system: STITCH_SYSTEM_PROMPT,
-        messages,
-        mcp_servers: [STITCH_MCP_SERVER]
-      })
-    });
+  // Normalize message history for Groq (convert blocks array back to simple string)
+  const normalizedMessages = messages.map(m => {
+    let content = "";
+    if (typeof m.content === "string") {
+      content = m.content;
+    } else if (Array.isArray(m.content)) {
+      content = m.content
+        .filter(b => b.type === "text")
+        .map(b => b.text)
+        .join("\n");
+    }
+    return { role: m.role, content };
+  });
 
-    if (!response.ok) {
-      const errBody = await response.json().catch(() => ({}));
-      const msg = errBody?.error?.message || `Anthropic API error: HTTP ${response.status}`;
-      console.error("[/api/chat] Anthropic error:", msg);
-      return res.status(response.status).json({ error: msg });
+  try {
+    // 1. Fetch available tools from Stitch MCP
+    const stitchToolsResult = await callStitchMCP("tools/list");
+    const groqTools = (stitchToolsResult.tools || [])
+      .filter(t => t.name !== "create_design_system" && t.name !== "update_design_system") // Filter out huge schemas to avoid Groq TPM limits
+      .map(t => ({
+        type: "function",
+        function: {
+          name: t.name,
+          description: t.description,
+          parameters: t.inputSchema || { type: "object", properties: {} }
+        }
+      }));
+
+    // 2. Setup messages array for Groq
+    let currentMessages = [
+      { role: "system", content: STITCH_SYSTEM_PROMPT },
+      ...normalizedMessages
+    ];
+
+    const toolUses = [];
+    const toolResults = [];
+    let loop = true;
+    let maxIterations = 5;
+    let finalAssistantText = "";
+
+    // 3. Execution loop
+    while (loop && maxIterations > 0) {
+      maxIterations--;
+
+      const completion = await groq.chat.completions.create({
+        model: "llama-3.3-70b-versatile",
+        messages: currentMessages,
+        tools: groqTools.length > 0 ? groqTools : undefined,
+        tool_choice: groqTools.length > 0 ? "auto" : undefined
+      });
+
+      const responseMessage = completion.choices[0].message;
+      currentMessages.push(responseMessage);
+
+      if (responseMessage.tool_calls && responseMessage.tool_calls.length > 0) {
+        for (const toolCall of responseMessage.tool_calls) {
+          const toolName = toolCall.function.name;
+          const toolArgs = JSON.parse(toolCall.function.arguments);
+
+          console.log(`[Stitch MCP Agent] Calling tool ${toolName} with args:`, toolArgs);
+
+          // Save the tool call representation to return to the UI
+          toolUses.push({
+            type: "mcp_tool_use",
+            name: toolName,
+            input: toolArgs
+          });
+
+          let resultText = "";
+          try {
+            const result = await callStitchMCP("tools/call", {
+              name: toolName,
+              arguments: toolArgs
+            });
+
+            // Extract text from result
+            if (result && Array.isArray(result.content)) {
+              resultText = result.content.map(c => c.text || JSON.stringify(c)).join("\n");
+            } else {
+              resultText = JSON.stringify(result);
+            }
+          } catch (toolErr) {
+            console.error(`Error calling Stitch MCP tool ${toolName}:`, toolErr);
+            resultText = `Error: ${toolErr.message}`;
+          }
+
+          // Save the tool result to return to the UI
+          toolResults.push({
+            type: "mcp_tool_result",
+            name: toolName,
+            content: [{ type: "text", text: resultText }]
+          });
+
+          // Append tool response to the LLM context
+          currentMessages.push({
+            role: "tool",
+            tool_call_id: toolCall.id,
+            name: toolName,
+            content: resultText
+          });
+        }
+      } else {
+        finalAssistantText = responseMessage.content || "";
+        loop = false;
+      }
     }
 
-    const data = await response.json();
-    return res.json(data);
+    // Format content blocks for frontend
+    const contentBlocks = [];
+    for (let i = 0; i < toolUses.length; i++) {
+      contentBlocks.push(toolUses[i]);
+      contentBlocks.push(toolResults[i]);
+    }
+
+    if (finalAssistantText) {
+      contentBlocks.push({
+        type: "text",
+        text: finalAssistantText
+      });
+    }
+
+    return res.json({ content: contentBlocks });
+
   } catch (err) {
-    console.error("[/api/chat] Unexpected error:", err);
+    console.error("[/api/chat] Error in Groq Stitch Agent loop:", err);
     return res.status(500).json({ error: err.message || "Internal server error." });
   }
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>HintForge | Stitch Pipelines</title>
+<title>HintForge | Stitch Designer</title>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
 <script id="tailwind-config">
@@ -80,16 +80,13 @@ tailwind.config = {
     <a href="index.html" class="font-syne tracking-tighter text-2xl font-bold text-sky-400 uppercase hover:text-sky-300 transition-colors">HintForge</a>
     <div class="h-6 w-[1px] bg-white/10 mx-2"></div>
     <div class="flex items-center gap-2 bg-surface-container-high px-3 py-1 rounded-full border border-white/5">
-      <span class="material-symbols-outlined text-sm text-sky-400">database</span>
-      <span class="text-xs font-bold font-label-caps text-sky-400">STITCH PIPELINES</span>
+      <span class="material-symbols-outlined text-sm text-sky-400">architecture</span>
+      <span class="text-xs font-bold font-label-caps text-sky-400">STITCH DESIGNER</span>
     </div>
     <span id="conn-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold border border-green-500/30 text-green-400 bg-green-500/10 font-label-caps">● CONNECTED</span>
   </div>
   <div class="flex items-center gap-4">
-    <span class="text-[10px] font-label-caps text-slate-500">stitch.googleapis.com/mcp</span>
-    <button onclick="handleLogout()" class="text-slate-400 hover:text-red-400 transition-all" title="Logout">
-      <span class="material-symbols-outlined">logout</span>
-    </button>
+    <span class="text-[10px] font-label-caps text-slate-500 font-code-block">stitch.googleapis.com/mcp</span>
   </div>
 </nav>
 
@@ -101,34 +98,34 @@ tailwind.config = {
     </div>
     <nav class="flex flex-col gap-1" id="quick-nav">
       <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
-              data-prompt="List all my Stitch sources and their connection status">
-        <span class="material-symbols-outlined text-sky-400">storage</span>
-        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Sources</span>
+              data-prompt="List all my Stitch design projects">
+        <span class="material-symbols-outlined text-sky-400">folder</span>
+        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Projects</span>
       </button>
       <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
-              data-prompt="Show me all active pipelines and their last sync times">
-        <span class="material-symbols-outlined text-violet-400">sync</span>
-        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Pipelines</span>
-      </button>
-      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
-              data-prompt="Are there any failed or errored syncs in the last 24 hours?">
-        <span class="material-symbols-outlined text-rose-400">warning</span>
-        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Errors</span>
-      </button>
-      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
-              data-prompt="What destinations are configured in my Stitch account?">
-        <span class="material-symbols-outlined text-tertiary">dns</span>
-        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Destinations</span>
-      </button>
-      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
-              data-prompt="Show me the replication jobs and their schedules">
-        <span class="material-symbols-outlined text-sky-400">schedule</span>
-        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Schedules</span>
-      </button>
-      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
-              data-prompt="Give me a full overview of my Stitch account: sources, destinations, and overall health">
-        <span class="material-symbols-outlined text-green-400">dashboard</span>
+              data-prompt="Get a full overview of the project projects/11628706599933815741 and its design system">
+        <span class="material-symbols-outlined text-violet-400">dashboard</span>
         <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Overview</span>
+      </button>
+      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
+              data-prompt="List all the screens in my active project projects/11628706599933815741">
+        <span class="material-symbols-outlined text-rose-400">photo_library</span>
+        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Screens</span>
+      </button>
+      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
+              data-prompt="What is the design system configured in my active project projects/11628706599933815741?">
+        <span class="material-symbols-outlined text-tertiary">palette</span>
+        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Design System</span>
+      </button>
+      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
+              data-prompt="Generate a new mobile dashboard screen in the active project projects/11628706599933815741 for LeetCode AI Helper">
+        <span class="material-symbols-outlined text-sky-400">design_services</span>
+        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Gen Screen</span>
+      </button>
+      <button class="quick-action flex items-center gap-4 text-slate-500 py-3 px-6 hover:bg-white/5 hover:text-sky-200 transition-all text-left w-full"
+              data-prompt="Create balanced explorations/variants of screen 028d0a8cdd4045a7948979503cee95c5 in project projects/11628706599933815741">
+        <span class="material-symbols-outlined text-green-400">difference</span>
+        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Variants</span>
       </button>
 
       <!-- Divider -->
@@ -164,22 +161,22 @@ tailwind.config = {
     <div id="empty-state" class="flex flex-col items-center justify-center flex-1 text-center py-20 gap-4">
       <div class="relative mb-2">
         <div class="absolute inset-0 bg-sky-500/20 blur-3xl rounded-full scale-150"></div>
-        <span class="material-symbols-outlined text-6xl text-sky-400 relative" style="font-variation-settings:'FILL' 1">database</span>
+        <span class="material-symbols-outlined text-6xl text-sky-400 relative" style="font-variation-settings:'FILL' 1">architecture</span>
       </div>
-      <h2 class="font-h2 text-on-surface">Stitch Pipeline Assistant</h2>
-      <p class="font-body-lg text-slate-500 max-w-md">Ask anything about your data pipelines — sources, destinations, sync status, errors, and schedules.</p>
+      <h2 class="font-h2 text-on-surface">Stitch UI Designer</h2>
+      <p class="font-body-lg text-slate-500 max-w-md">Ask anything about your designs, screens, variants, and design systems. Generate or edit screens with simple prompts.</p>
       <div class="flex flex-wrap gap-3 mt-4 justify-center">
         <button class="quick-action px-4 py-2 rounded-full glass-panel text-xs font-bold font-label-caps text-sky-400 border border-sky-500/30 hover:bg-sky-500/10 transition-all"
-                data-prompt="Give me a full overview of my Stitch account: sources, destinations, and overall health">
-          Overview
+                data-prompt="List all my Stitch design projects">
+          Projects
         </button>
         <button class="quick-action px-4 py-2 rounded-full glass-panel text-xs font-bold font-label-caps text-violet-400 border border-violet-500/30 hover:bg-violet-500/10 transition-all"
-                data-prompt="Show me all active pipelines and their last sync times">
-          Pipeline Status
+                data-prompt="List all the screens in my active project projects/11628706599933815741">
+          List Screens
         </button>
         <button class="quick-action px-4 py-2 rounded-full glass-panel text-xs font-bold font-label-caps text-rose-400 border border-rose-500/30 hover:bg-rose-500/10 transition-all"
-                data-prompt="Are there any failed or errored syncs in the last 24 hours?">
-          Check Errors
+                data-prompt="Get a full overview of the project projects/11628706599933815741 and its design system">
+          Overview
         </button>
       </div>
     </div>
@@ -192,7 +189,7 @@ tailwind.config = {
         <textarea
           id="chat-input"
           rows="1"
-          placeholder="Ask about your Stitch pipelines…"
+          placeholder="Ask about your UI designs, screens, variants…"
           class="flex-1 bg-transparent border-none focus:ring-0 font-code-block text-sm text-on-surface placeholder:text-slate-700 resize-none outline-none leading-relaxed"
           style="max-height:120px;"
         ></textarea>
@@ -202,21 +199,10 @@ tailwind.config = {
         <span class="material-symbols-outlined">send</span>
       </button>
     </div>
-    <p class="text-center text-[10px] text-slate-700 font-label-caps mt-2">Powered by Claude + Stitch MCP</p>
+    <p class="text-center text-[10px] text-slate-700 font-label-caps mt-2">Powered by Llama 3.3 + Stitch MCP</p>
   </div>
 </main>
 
 <script src="stitch.js"></script>
-<script>
-  // Auth guard
-  if (!localStorage.getItem('hintforge_token')) {
-    window.location.href = 'login.html';
-  }
-
-  function handleLogout() {
-    localStorage.removeItem('hintforge_token');
-    window.location.href = 'login.html';
-  }
-</script>
 </body>
 </html>

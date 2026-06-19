@@ -68,16 +68,14 @@ tailwind.config = {
     </div>
   </div>
   <div class="flex items-center gap-4">
-    <!-- ── Stitch Pipeline link ── NEW ── -->
+    <!-- ── Stitch Designer link ── -->
     <a href="stitch.html"
        class="flex items-center gap-1.5 text-xs font-bold font-syne uppercase tracking-widest px-3 py-1.5 rounded-lg border border-sky-500/30 text-sky-400 bg-sky-500/10 hover:bg-sky-500/20 transition-all">
-      <span class="material-symbols-outlined text-sm">database</span>
-      Pipelines
+      <span class="material-symbols-outlined text-sm">architecture</span>
+      Designer
     </a>
     <span class="text-sky-400 font-bold font-syne uppercase text-xs tracking-widest cursor-pointer hover:text-sky-300 transition-all" id="nav-lab">Lab</span>
-    <button onclick="handleLogout()" class="text-slate-400 hover:text-red-400 transition-all" title="Logout">
-      <span class="material-symbols-outlined">logout</span>
-    </button>
+
     <span class="material-symbols-outlined text-slate-400 cursor-pointer hover:text-sky-300">account_circle</span>
   </div>
 </nav>
@@ -113,10 +111,10 @@ tailwind.config = {
         <span class="material-symbols-outlined">terminal</span>
         <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Full Answer</span>
       </div>
-      <!-- ── Stitch sidebar link ── NEW ── -->
+      <!-- ── Stitch Designer sidebar link ── -->
       <a href="stitch.html" class="flex items-center gap-4 text-slate-500 py-4 px-6 hover:bg-white/5 hover:text-sky-200 transition-all cursor-pointer">
-        <span class="material-symbols-outlined">database</span>
-        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Pipelines</span>
+        <span class="material-symbols-outlined">architecture</span>
+        <span class="hidden md:block font-syne uppercase text-xs font-bold tracking-widest">Designer</span>
       </a>
     </nav>
   </div>
@@ -220,18 +218,7 @@ tailwind.config = {
 <script>
   const BACKEND = '';  // same-origin — served by Express
 
-  if (!localStorage.getItem('hintforge_token')) {
-    window.location.href = 'login.html';
-  }
-
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.has('token')) {
-    localStorage.setItem('hintforge_token', urlParams.get('token'));
-    window.history.replaceState({}, document.title, window.location.pathname);
-  }
-
   const state = {
-    token: localStorage.getItem('hintforge_token') || '',
     currentLevel: 0,
     problemText: '',
     language: 'C++',
@@ -242,11 +229,6 @@ tailwind.config = {
   };
 
   updateStreak();
-
-  function handleLogout() {
-    localStorage.removeItem('hintforge_token');
-    window.location.href = 'login.html';
-  }
 
   function showError(msg) {
     const banner = document.getElementById('error-banner');

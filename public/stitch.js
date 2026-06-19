@@ -165,7 +165,7 @@ function appendAssistantMessage(text, toolData) {
   hdr.className = 'flex items-center gap-2 text-[10px] font-label-caps text-slate-600';
   hdr.innerHTML = `
     <div class="w-5 h-5 rounded bg-sky-500/20 flex items-center justify-center text-sky-400 text-[9px] font-bold">AI</div>
-    Claude + Stitch MCP
+    Stitch Designer Assistant
   `;
   wrap.appendChild(hdr);
 
@@ -204,19 +204,28 @@ function buildToolCard(tool) {
   if (tool.input && Object.keys(tool.input).length) {
     const inp = document.createElement('div');
     inp.className = 'text-[11px] text-slate-500 mb-1';
-    inp.textContent = 'input → ' + JSON.stringify(tool.input).slice(0, 250);
+    inp.textContent = 'input → ' + JSON.stringify(tool.input).slice(0, 500);
     card.appendChild(inp);
   }
 
   // result
   if (tool.result) {
     const res = document.createElement('div');
-    res.className = 'border-l-2 border-green-500 mt-2 pl-3 text-[11px] text-slate-400 bg-green-500/5 rounded-r py-1';
-    res.style.maxHeight = '120px';
+    res.className = 'border-l-2 border-green-500 mt-2 pl-3 text-[11px] text-slate-400 bg-green-500/5 rounded-r py-1 font-mono';
+    res.style.maxHeight = '250px';
     res.style.overflow  = 'auto';
     res.style.whiteSpace = 'pre-wrap';
     res.style.wordBreak  = 'break-all';
-    res.textContent = tool.result.slice(0, 500);
+
+    let formattedResult = tool.result;
+    try {
+      const parsed = JSON.parse(tool.result);
+      formattedResult = JSON.stringify(parsed, null, 2);
+    } catch (e) {
+      // not JSON, keep original
+    }
+
+    res.textContent = formattedResult;
     card.appendChild(res);
   }
 
@@ -245,7 +254,7 @@ function showLoader() {
   wrap.innerHTML = `
     <div class="flex items-center gap-2 text-[10px] font-label-caps text-slate-600">
       <div class="w-5 h-5 rounded bg-sky-500/20 flex items-center justify-center text-sky-400 text-[9px] font-bold">AI</div>
-      Claude + Stitch MCP
+      Stitch Designer Assistant
     </div>
     <div class="ml-7 flex items-center gap-3 py-2">
       <div class="flex gap-1.5"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
